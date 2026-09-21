@@ -3,13 +3,13 @@
 			<div class="row gy-4 align-items-start">
 				<div class="col-lg-5">
 					<div class="footer-brand d-flex align-items-center gap-3 mb-3">
-						<span class="brand-mark brand-mark--footer" aria-hidden="true"><i class="bi bi-building"></i></span>
+						<img class="municipal-logo municipal-logo--footer" src="assets/img/logo_municipalidad.jpeg" alt="Escudo oficial de la Municipalidad de La Libertad">
 						<div>
 							<strong>Municipalidad de La Libertad</strong>
 							<span>La Libertad, Comayagua, Honduras</span>
 						</div>
 					</div>
-					<p class="footer-note">Un espacio institucional al servicio de nuestro municipio.</p>
+					<p class="footer-note">Espacio institucional al servicio de nuestro municipio.</p>
 				</div>
 				<div class="col-6 col-lg-3">
 					<h2 class="footer-heading">Enlaces rápidos</h2>
@@ -17,15 +17,16 @@
 						<li><a href="index.php">Inicio</a></li>
 						<li><a href="pages/servicios.php">Servicios</a></li>
 						<li><a href="pages/transparencia.php">Transparencia</a></li>
+						<li><a href="pages/contacto.php">Contacto</a></li>
 					</ul>
 				</div>
 				<div class="col-6 col-lg-4">
-					<h2 class="footer-heading">Conectemos</h2>
-					<p class="footer-note">Espacio para redes sociales institucionales.</p>
-					<div class="social-links" aria-label="Redes sociales">
-						<a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
-						<a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
-						<a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+					<h2 class="footer-heading">Contacto y redes</h2>
+					<p class="footer-note">Información de contacto y redes sociales institucionales, próximamente.</p>
+					<div class="social-links" aria-label="Espacios reservados para redes sociales">
+						<span aria-label="Facebook, próximamente"><i class="bi bi-facebook" aria-hidden="true"></i></span>
+						<span aria-label="Instagram, próximamente"><i class="bi bi-instagram" aria-hidden="true"></i></span>
+						<span aria-label="YouTube, próximamente"><i class="bi bi-youtube" aria-hidden="true"></i></span>
 					</div>
 				</div>
 			</div>

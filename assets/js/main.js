@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
 	const header = document.querySelector('.site-header');
 	const revealElements = document.querySelectorAll('.reveal-up');
+	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 	const updateHeader = () => {
 		header?.classList.toggle('is-scrolled', window.scrollY > 24);
@@ -9,15 +10,18 @@ document.addEventListener('DOMContentLoaded', () => {
 	updateHeader();
 	window.addEventListener('scroll', updateHeader, { passive: true });
 
-	if ('IntersectionObserver' in window) {
-		const revealObserver = new IntersectionObserver((entries, observer) => {
+	if (reducedMotion) {
+		revealElements.forEach((element) => element.classList.add('is-visible'));
+	} else if ('IntersectionObserver' in window) {
+		const revealObserver = new IntersectionObserver((entries) => {
 			entries.forEach((entry) => {
 				if (entry.isIntersecting) {
 					entry.target.classList.add('is-visible');
-					observer.unobserve(entry.target);
+				} else {
+					entry.target.classList.remove('is-visible');
 				}
 			});
-		}, { threshold: 0.15 });
+		}, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
 
 		revealElements.forEach((element) => revealObserver.observe(element));
 	} else {

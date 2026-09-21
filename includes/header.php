@@ -16,7 +16,7 @@
 		<nav class="navbar navbar-expand-lg" aria-label="Navegación principal">
 			<div class="container">
 				<a class="navbar-brand d-flex align-items-center gap-3" href="index.php" aria-label="Municipalidad de La Libertad, inicio">
-					<span class="brand-mark" aria-hidden="true"><i class="bi bi-building"></i></span>
+					<img class="municipal-logo" src="assets/img/logo_municipalidad.jpeg" alt="Escudo oficial de la Municipalidad de La Libertad">
 					<span class="brand-copy">
 						<strong>Municipalidad</strong>
 						<small>de La Libertad</small>
