@@ -1,0 +1,13 @@
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+
+# Archivos locales y sensibles
+.env
+.env.*
+*.local
+*.log
