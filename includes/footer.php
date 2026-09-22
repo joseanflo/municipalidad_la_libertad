@@ -8,6 +8,7 @@
 						<div>
 							<strong>Municipalidad de La Libertad</strong>
 							<span>La Libertad, Comayagua, Honduras</span>
+							<small class="footer-motto">SOLO TRABAJAMOS</small>
 						</div>
 					</div>
 					<p class="footer-note">Espacio institucional al servicio de nuestro municipio.</p>
@@ -23,11 +24,10 @@
 				</div>
 				<div class="col-6 col-lg-4">
 					<h2 class="footer-heading">Contacto y redes</h2>
-					<p class="footer-note">Información de contacto y redes sociales institucionales, próximamente.</p>
-					<div class="social-links" aria-label="Espacios reservados para redes sociales">
-						<span aria-label="Facebook, próximamente"><i class="bi bi-facebook" aria-hidden="true"></i></span>
-						<span aria-label="Instagram, próximamente"><i class="bi bi-instagram" aria-hidden="true"></i></span>
-						<span aria-label="YouTube, próximamente"><i class="bi bi-youtube" aria-hidden="true"></i></span>
+					<p class="footer-note">Conozca nuestros canales oficiales y manténgase informado sobre las actividades de la Alcaldía Municipal.</p>
+					<div class="social-links" aria-label="Redes sociales oficiales">
+						<a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook de la Alcaldía Municipal"><i class="bi bi-facebook" aria-hidden="true"></i></a>
+						<a href="https://www.tiktok.com/@samuel.romero0306?_r=1&_t=ZS-99xGueIQQtB" target="_blank" rel="noopener noreferrer" aria-label="TikTok de la Alcaldía Municipal"><i class="bi bi-tiktok" aria-hidden="true"></i></a>
 					</div>
 				</div>
 			</div>

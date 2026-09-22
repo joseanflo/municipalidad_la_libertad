@@ -1,0 +1,98 @@
+<?php require_once __DIR__ . '/../includes/header.php'; ?>
+
+<main id="contenido-principal" class="contact-page">
+	<section class="internal-hero" aria-labelledby="contact-title">
+		<div class="internal-hero-pattern" aria-hidden="true"></div>
+		<div class="container position-relative">
+			<div class="row">
+				<div class="col-lg-8 col-xl-7">
+					<p class="eyebrow reveal-up"><span></span> Atención ciudadana</p>
+					<h1 id="contact-title" class="internal-hero-title reveal-up reveal-delay-1">Contacto</h1>
+					<p class="internal-hero-lead reveal-up reveal-delay-2">Estamos para atenderle y facilitar su comunicación con la Alcaldía Municipal de La Libertad.</p>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="contact-intro-section" aria-labelledby="contact-intro-title">
+		<div class="container">
+			<div class="row align-items-center g-5">
+				<div class="col-lg-5 reveal-up">
+					<p class="section-label">Comunicación ciudadana</p>
+					<h2 id="contact-intro-title">Comuníquese con nosotros</h2>
+				</div>
+				<div class="col-lg-6 offset-lg-1 reveal-up reveal-delay-1">
+					<div class="contact-intro-copy"><span class="accent-line" aria-hidden="true"></span><p>Utilice este formulario para enviar consultas, opiniones, sugerencias o solicitudes de información general.</p></div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="contact-main-section" aria-labelledby="contact-form-title">
+		<div class="container">
+			<div class="row g-5 align-items-start">
+				<div class="col-lg-7 reveal-up">
+					<div class="contact-form-panel">
+						<div class="contact-panel-heading">
+							<p class="section-label">Formulario de contacto</p>
+							<h2 id="contact-form-title">Envíenos un mensaje</h2>
+						</div>
+						<form class="contact-form">
+							<div class="row g-4">
+								<div class="col-md-6">
+									<label for="contact-name">Nombre completo</label>
+									<input id="contact-name" name="nombre" type="text" autocomplete="name" required>
+								</div>
+								<div class="col-md-6">
+									<label for="contact-email">Correo electrónico</label>
+									<input id="contact-email" name="correo" type="email" autocomplete="email" required>
+								</div>
+								<div class="col-12">
+									<label for="contact-subject">Asunto</label>
+									<input id="contact-subject" name="asunto" type="text" required>
+								</div>
+								<div class="col-12">
+									<label for="contact-message">Mensaje</label>
+									<textarea id="contact-message" name="mensaje" rows="6" required></textarea>
+								</div>
+								<div class="col-12 contact-form-actions">
+									<button class="btn btn-primary-custom" type="button">Enviar mensaje <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+									<span>El procesamiento del formulario estará disponible próximamente.</span>
+								</div>
+							</div>
+						</form>
+					</div>
+				</div>
+				<div class="col-lg-5 reveal-up reveal-delay-1">
+					<aside class="contact-info-panel" aria-labelledby="contact-info-title">
+						<p class="section-label">Canales institucionales</p>
+						<h2 id="contact-info-title">Información de contacto</h2>
+						<div class="contact-info-list">
+							<div class="contact-info-item"><i class="bi bi-geo-alt" aria-hidden="true"></i><div><strong>Dirección</strong><span>Información oficial próximamente</span></div></div>
+							<div class="contact-info-item"><i class="bi bi-telephone" aria-hidden="true"></i><div><strong>Teléfono</strong><span>Información oficial próximamente</span></div></div>
+							<div class="contact-info-item"><i class="bi bi-envelope" aria-hidden="true"></i><div><strong>Correo electrónico</strong><span>Información oficial próximamente</span></div></div>
+							<div class="contact-info-item"><i class="bi bi-clock" aria-hidden="true"></i><div><strong>Horario de atención</strong><span>Información oficial próximamente</span></div></div>
+						</div>
+					</aside>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="contact-location-section" aria-labelledby="location-title">
+		<div class="container">
+			<div class="row align-items-center g-5">
+				<div class="col-lg-5 reveal-up">
+					<p class="section-label">Referencia territorial</p>
+					<h2 id="location-title">Ubicación</h2>
+					<p class="contact-location-copy">La ubicación oficial de la Alcaldía será incorporada próximamente.</p>
+				</div>
+				<div class="col-lg-6 offset-lg-1 reveal-up reveal-delay-1">
+					<div class="contact-map-placeholder" role="img" aria-label="Espacio reservado para el mapa de ubicación oficial"><i class="bi bi-map" aria-hidden="true"></i><strong>Mapa de ubicación</strong><span>Ubicación oficial próximamente</span></div>
+				</div>
+			</div>
+		</div>
+	</section>
+</main>
+
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>

@@ -13,7 +13,6 @@
 					<h1 id="hero-title" class="hero-title reveal-up reveal-delay-1">Municipalidad de<br><em>La Libertad</em></h1>
 					<p class="hero-lead reveal-up reveal-delay-2">Trabajando por el desarrollo de nuestro municipio</p>
 					<div class="hero-actions reveal-up reveal-delay-3">
-						<a class="btn btn-primary-custom" href="#bienvenida">Conozca nuestro municipio <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
 						<a class="text-link" href="pages/servicios.php">Servicios municipales <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
 					</div>
 				</div>
@@ -124,6 +123,55 @@
 					<h2 id="coffee-title">El corazón de una tierra cafetalera</h2>
 					<p class="coffee-copy">La Libertad posee una identidad vinculada con su territorio y la actividad cafetalera.</p>
 					<span class="future-media-note"><i class="bi bi-image" aria-hidden="true"></i> Fotografía oficial próximamente</span>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="home-news-section" aria-labelledby="home-news-title">
+		<div class="container">
+			<div class="row align-items-end g-4 mb-5">
+				<div class="col-lg-7 reveal-up">
+					<p class="section-label">Comunicación institucional</p>
+					<h2 id="home-news-title">Noticias y actualidad</h2>
+				</div>
+				<div class="col-lg-5 text-lg-end reveal-up reveal-delay-1">
+					<a class="outline-link" href="pages/noticias.php">Ver más noticias <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+				</div>
+			</div>
+			<div class="row g-4 facebook-post-grid">
+				<?php for ($postIndex = 0; $postIndex < 3; $postIndex++) { ?>
+					<div class="col-lg-4 col-md-6 reveal-up reveal-delay-<?php echo $postIndex + 1; ?>">
+						<article class="facebook-post-item">
+							<div class="facebook-post-placeholder" role="img" aria-label="Espacio reservado para una publicación de Facebook">
+								<i class="bi bi-facebook" aria-hidden="true"></i>
+								<strong>Publicación de Facebook</strong>
+								<span>Contenido oficial próximamente</span>
+							</div>
+						</article>
+					</div>
+				<?php } ?>
+			</div>
+		</div>
+	</section>
+
+	<section class="culture-section" aria-labelledby="culture-title">
+		<div class="container">
+			<div class="row align-items-center g-5">
+				<div class="col-lg-6 reveal-up">
+					<div class="culture-photo-frame">
+						<div class="culture-placeholder" role="img" aria-label="Espacio reservado para la fotografía del Cuadro de Danza Municipal">
+							<i class="bi bi-image" aria-hidden="true"></i>
+							<span>Fotografía del Cuadro de Danza Municipal</span>
+							<small>Imagen oficial próximamente</small>
+						</div>
+					</div>
+				</div>
+				<div class="col-lg-5 offset-lg-1 reveal-up reveal-delay-1">
+					<p class="section-label">Cultura local</p>
+					<h2 id="culture-title">Cultura e identidad</h2>
+					<h3 class="culture-title">Cuadro de Danza Municipal</h3>
+					<p class="culture-copy">El Cuadro de Danza Municipal representa una expresión de nuestra identidad cultural y contribuye a preservar y compartir las tradiciones de nuestro municipio.</p>
 				</div>
 			</div>
 		</div>
