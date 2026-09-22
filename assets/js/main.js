@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		revealElements.forEach((element) => element.classList.add('is-visible'));
 	}
 
-	document.querySelectorAll('.navbar-nav .nav-link').forEach((link) => {
+	document.querySelectorAll('.navbar-nav a').forEach((link) => {
 		link.addEventListener('click', () => {
 			const menu = document.querySelector('.navbar-collapse.show');
 			if (menu && window.bootstrap) {
@@ -36,4 +36,64 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 		});
 	});
+
+	const dropdownCloseDelay = 100;
+	const dropdownStates = [...document.querySelectorAll('.nav-item.dropdown')]
+		.map((dropdown) => {
+			const toggle = dropdown.querySelector('.nav-dropdown-toggle');
+			if (!toggle || !window.bootstrap) return null;
+
+			return {
+				dropdown,
+				toggle,
+				instance: bootstrap.Dropdown.getOrCreateInstance(toggle),
+				closeTimer: null
+			};
+		})
+		.filter(Boolean);
+
+	const cancelClose = (state) => {
+		window.clearTimeout(state.closeTimer);
+		state.closeTimer = null;
+	};
+
+	const closeOthers = (currentState) => {
+		dropdownStates.forEach((state) => {
+			cancelClose(state);
+			if (state !== currentState) state.instance.hide();
+		});
+	};
+
+	const openDropdown = (state) => {
+		closeOthers(state);
+		cancelClose(state);
+		state.instance.show();
+	};
+
+	const scheduleClose = (state) => {
+		cancelClose(state);
+		state.closeTimer = window.setTimeout(() => state.instance.hide(), dropdownCloseDelay);
+	};
+
+	if (window.matchMedia('(min-width: 992px)').matches) {
+		dropdownStates.forEach((state) => {
+			state.dropdown.addEventListener('mouseenter', () => openDropdown(state));
+			state.dropdown.addEventListener('mouseleave', () => scheduleClose(state));
+			state.dropdown.addEventListener('focusin', () => openDropdown(state));
+			state.dropdown.addEventListener('focusout', (event) => {
+				if (!state.dropdown.contains(event.relatedTarget)) scheduleClose(state);
+			});
+			state.toggle.addEventListener('keydown', (event) => {
+				if (event.key === 'Escape') {
+					cancelClose(state);
+					state.instance.hide();
+					state.toggle.focus();
+				}
+			});
+		});
+	} else {
+		dropdownStates.forEach((state) => {
+			state.toggle.addEventListener('click', () => closeOthers(state));
+		});
+	}
 });
