@@ -44,7 +44,7 @@
 		</div>
 	</section>
 
-	<section class="projects-closing-section" aria-labelledby="projects-closing-title">
+	<section class="projects-closing-section compact-closing-section" aria-labelledby="projects-closing-title">
 		<div class="container"><div class="row"><div class="col-lg-8 reveal-up"><h2 id="projects-closing-title">Seguimos trabajando por La Libertad</h2><p>Este espacio reunirá las obras y proyectos que forman parte de la gestión municipal.</p></div></div></div>
 	</section>
 </main>

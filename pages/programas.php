@@ -23,11 +23,11 @@
 		</div>
 	</section>
 
-	<section id="programas-municipales" class="program-list-section" aria-labelledby="program-list-title">
-		<div class="container">
+	<section id="omm" class="program-list-section" aria-labelledby="program-list-title">
+		<div id="programas-municipales" class="container">
 			<div class="section-heading reveal-up"><p class="section-label">Programas municipales</p><h2 id="program-list-title">Conozca nuestros programas</h2></div>
 			<div class="row g-4">
-				<div class="col-lg-6 reveal-up reveal-delay-1"><article id="omm" class="program-card program-card--omm"><div class="program-placeholder" role="img" aria-label="Espacio reservado para fotografía de la Oficina Municipal de la Mujer"><i class="bi bi-image" aria-hidden="true"></i><span>Fotografía próximamente</span></div><div class="program-card-body"><p class="card-kicker">OMM</p><h3>Oficina Municipal de la Mujer</h3><p>Información institucional y servicios de la Oficina Municipal de la Mujer serán incorporados próximamente.</p><a class="program-link" href="#omm">Ver programa <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></article></div>
+				<div class="col-lg-6 reveal-up reveal-delay-1"><article class="program-card program-card--omm"><div class="program-placeholder" role="img" aria-label="Espacio reservado para fotografía de la Oficina Municipal de la Mujer"><i class="bi bi-image" aria-hidden="true"></i><span>Fotografía próximamente</span></div><div class="program-card-body"><p class="card-kicker">OMM</p><h3>Oficina Municipal de la Mujer</h3><p>Información institucional y servicios de la Oficina Municipal de la Mujer serán incorporados próximamente.</p><a class="program-link" href="#omm">Ver programa <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></article></div>
 				<div class="col-lg-3 col-sm-6 reveal-up reveal-delay-2"><article class="program-card program-card--future"><div class="program-placeholder"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i><span>Espacio provisional</span></div><div class="program-card-body"><p class="card-kicker">Programa municipal</p><h3>Programa municipal</h3><p>Información próximamente.</p></div></article></div>
 				<div class="col-lg-3 col-sm-6 reveal-up reveal-delay-3"><article class="program-card program-card--future"><div class="program-placeholder"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i><span>Espacio provisional</span></div><div class="program-card-body"><p class="card-kicker">Programa municipal</p><h3>Programa municipal</h3><p>Información próximamente.</p></div></article></div>
 			</div>

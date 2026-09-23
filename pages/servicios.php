@@ -23,13 +23,13 @@
 		</div>
 	</section>
 
-	<section class="service-access-section" aria-labelledby="service-access-title">
+	<section id="documentos-requisitos" class="service-access-section" aria-labelledby="service-access-title">
 		<div class="container">
 			<div class="section-heading reveal-up"><p class="section-label">Orientación ciudadana</p><h2 id="service-access-title">Accesos principales</h2></div>
 			<div class="row g-4">
 				<!-- Estas rutas se sustituirán cuando estén disponibles las páginas definitivas. -->
 				<div class="col-md-4 reveal-up reveal-delay-1"><a class="service-access-card" href="#"><span class="service-access-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span><h3>Trámites municipales</h3><p>Consulte los trámites disponibles y la información necesaria para realizarlos.</p><span class="card-arrow"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></a></div>
-				<div id="documentos-requisitos" class="col-md-4 reveal-up reveal-delay-2"><a class="service-access-card" href="#"><span class="service-access-icon"><i class="bi bi-folder2-open" aria-hidden="true"></i></span><h3>Documentos y requisitos</h3><p>Conozca los documentos y requisitos relacionados con las gestiones municipales.</p><span class="card-arrow"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></a></div>
+				<div class="col-md-4 reveal-up reveal-delay-2"><a class="service-access-card" href="#"><span class="service-access-icon"><i class="bi bi-folder2-open" aria-hidden="true"></i></span><h3>Documentos y requisitos</h3><p>Conozca los documentos y requisitos relacionados con las gestiones municipales.</p><span class="card-arrow"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></a></div>
 				<div id="atencion-ciudadana" class="col-md-4 reveal-up reveal-delay-3"><a class="service-access-card" href="#"><span class="service-access-icon"><i class="bi bi-chat-square-text" aria-hidden="true"></i></span><h3>Atención ciudadana</h3><p>Encuentre orientación para realizar sus gestiones ante la Municipalidad.</p><span class="card-arrow"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></a></div>
 			</div>
 		</div>
@@ -48,7 +48,7 @@
 		</div>
 	</section>
 
-	<section class="services-contact-section" aria-labelledby="services-contact-title">
+	<section class="services-contact-section compact-closing-section" aria-labelledby="services-contact-title">
 		<div class="container"><div class="row align-items-center g-4"><div class="col-lg-8 reveal-up"><h2 id="services-contact-title">¿Necesita orientación?</h2><p>Puede comunicarse con la Municipalidad para recibir información sobre sus gestiones.</p></div><div class="col-lg-4 reveal-up reveal-delay-1"><a class="btn btn-primary-custom" href="contacto.php">Contacto <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></div></div>
 	</section>
 </main>

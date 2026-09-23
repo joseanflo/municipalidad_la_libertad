@@ -60,11 +60,10 @@
 		</div>
 	</section>
 
-	<section class="departments-section" aria-labelledby="departments-title">
+	<section class="departments-section compact-closing-section" aria-labelledby="departments-title">
 		<div class="container">
 			<div class="row align-items-center g-4">
 				<div class="col-lg-8 reveal-up"><p class="section-label">Administración municipal</p><h2 id="departments-title">Conozca nuestras dependencias municipales</h2><p>Explore las áreas y unidades que forman parte de la administración municipal.</p></div>
-				<div class="col-lg-4 reveal-up reveal-delay-1"><!-- La ruta se actualizará cuando se cree la página de departamentos. --><a class="btn btn-primary-custom" href="#">Ver departamentos y unidades <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
 			</div>
 		</div>
 	</section>
