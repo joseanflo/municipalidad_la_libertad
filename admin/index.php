@@ -10,23 +10,69 @@ try {
     http_response_code(503);
     exit('Servicio temporalmente no disponible.');
 }
+
+$pageTitle = 'Panel administrativo';
+$activePage = 'inicio';
+require __DIR__ . '/includes/header.php';
 ?>
-<!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Administración | Municipalidad de La Libertad</title>
-</head>
-<body>
-    <main>
-        <h1>Administración</h1>
-        <p>Usuario: <?= admin_escapar((string) $user['nombre']) ?></p>
-        <p>Rol: <?= admin_escapar((string) $user['rol']) ?></p>
-        <form method="post" action="logout.php">
-            <input type="hidden" name="csrf_token" value="<?= admin_escapar(admin_token_csrf()) ?>">
-            <button type="submit">Cerrar sesión</button>
-        </form>
-    </main>
-</body>
-</html>
+<section class="welcome-panel" aria-labelledby="welcome-title">
+    <p class="eyebrow">Alcaldía Municipal · La Libertad, Comayagua</p>
+    <h1 id="welcome-title">Panel administrativo</h1>
+    <p class="welcome-copy">Desde aquí podrás administrar y mantener actualizado el contenido del portal municipal.</p>
+</section>
+
+<section class="module-section" aria-labelledby="module-heading">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Gestión del portal</p>
+            <h2 id="module-heading">Áreas administrativas</h2>
+        </div>
+        <span class="section-note">Módulos en preparación</span>
+    </div>
+
+    <div class="module-grid">
+        <article class="module-card">
+            <span class="module-index" aria-hidden="true">01</span>
+            <h3>Proyectos</h3>
+            <p>Espacio previsto para organizar los proyectos municipales.</p>
+            <span class="module-status">Próximamente</span>
+        </article>
+        <article class="module-card">
+            <span class="module-index" aria-hidden="true">02</span>
+            <h3>Programas</h3>
+            <p>Gestión futura de los programas y servicios institucionales.</p>
+            <span class="module-status">Próximamente</span>
+        </article>
+        <article class="module-card">
+            <span class="module-index" aria-hidden="true">03</span>
+            <h3>Noticias</h3>
+            <p>Preparación de noticias y avisos para el portal municipal.</p>
+            <span class="module-status">Próximamente</span>
+        </article>
+        <article class="module-card">
+            <span class="module-index" aria-hidden="true">04</span>
+            <h3>Documentos</h3>
+            <p>Organización futura de documentos y recursos públicos.</p>
+            <span class="module-status">Próximamente</span>
+        </article>
+        <article class="module-card">
+            <span class="module-index" aria-hidden="true">05</span>
+            <h3>Publicaciones de Facebook</h3>
+            <p>Espacio previsto para publicaciones oficiales y su distribución por secciones.</p>
+            <span class="module-status">Próximamente</span>
+        </article>
+        <article class="module-card">
+            <span class="module-index" aria-hidden="true">06</span>
+            <h3>Mensajes de contacto</h3>
+            <p>Área futura para consultar los mensajes recibidos por la Alcaldía.</p>
+            <span class="module-status">Próximamente</span>
+        </article>
+        <article class="module-card">
+            <span class="module-index" aria-hidden="true">07</span>
+            <h3>Usuarios</h3>
+            <p>Administración futura de cuentas y permisos del panel.</p>
+            <span class="module-status">Próximamente</span>
+        </article>
+    </div>
+</section>
+<?php require __DIR__ . '/includes/footer.php'; ?>

@@ -1,0 +1,33 @@
+<aside class="sidebar" id="admin-sidebar" aria-label="Navegación administrativa">
+    <a class="institution-brand" href="index.php" aria-label="Inicio del panel administrativo">
+        <span class="brand-logo-frame">
+            <img class="brand-logo" src="../assets/img/logo_municipalidad.jpeg" alt="Logotipo de la Municipalidad de La Libertad">
+        </span>
+        <span class="brand-copy">
+            <span class="brand-overline">Alcaldía Municipal</span>
+            <span class="brand-name">La Libertad</span>
+            <span class="brand-location">Comayagua, Honduras</span>
+        </span>
+    </a>
+
+    <div class="sidebar-divider"></div>
+    <p class="nav-caption">Administración</p>
+    <nav class="admin-nav" aria-label="Secciones del panel">
+        <a class="nav-item<?= ($activePage ?? '') === 'inicio' ? ' is-active' : '' ?>" href="index.php"<?= ($activePage ?? '') === 'inicio' ? ' aria-current="page"' : '' ?>>
+            <span class="nav-index" aria-hidden="true">IN</span>
+            <span class="nav-label">Inicio</span>
+        </a>
+        <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">PR</span><span class="nav-label">Proyectos</span><span class="nav-soon">Próximo</span></span>
+        <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">PG</span><span class="nav-label">Programas</span><span class="nav-soon">Próximo</span></span>
+        <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">NT</span><span class="nav-label">Noticias</span><span class="nav-soon">Próximo</span></span>
+        <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">DC</span><span class="nav-label">Documentos</span><span class="nav-soon">Próximo</span></span>
+        <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">FB</span><span class="nav-label">Publicaciones de Facebook</span><span class="nav-soon">Próximo</span></span>
+        <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">MC</span><span class="nav-label">Mensajes de contacto</span><span class="nav-soon">Próximo</span></span>
+        <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">US</span><span class="nav-label">Usuarios</span><span class="nav-soon">Próximo</span></span>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <span class="sidebar-bottom-rule"></span>
+        <span>Gestión institucional</span>
+    </div>
+</aside>
