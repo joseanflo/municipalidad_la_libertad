@@ -1,7 +1,7 @@
 <aside class="sidebar" id="admin-sidebar" aria-label="Navegación administrativa">
-    <a class="institution-brand" href="index.php" aria-label="Inicio del panel administrativo">
+    <a class="institution-brand" href="<?= admin_escapar((string) ($adminBasePath ?? '')) ?>index.php" aria-label="Inicio del panel administrativo">
         <span class="brand-logo-frame">
-            <img class="brand-logo" src="../assets/img/logo_municipalidad.jpeg" alt="Logotipo de la Municipalidad de La Libertad">
+            <img class="brand-logo" src="<?= admin_escapar((string) ($adminBasePath ?? '')) ?>../assets/img/logo_municipalidad.jpeg" alt="Logotipo de la Municipalidad de La Libertad">
         </span>
         <span class="brand-copy">
             <span class="brand-overline">Alcaldía Municipal</span>
@@ -13,11 +13,14 @@
     <div class="sidebar-divider"></div>
     <p class="nav-caption">Administración</p>
     <nav class="admin-nav" aria-label="Secciones del panel">
-        <a class="nav-item<?= ($activePage ?? '') === 'inicio' ? ' is-active' : '' ?>" href="index.php"<?= ($activePage ?? '') === 'inicio' ? ' aria-current="page"' : '' ?>>
+        <a class="nav-item<?= ($activePage ?? '') === 'inicio' ? ' is-active' : '' ?>" href="<?= admin_escapar((string) ($adminBasePath ?? '')) ?>index.php"<?= ($activePage ?? '') === 'inicio' ? ' aria-current="page"' : '' ?>>
             <span class="nav-index" aria-hidden="true">IN</span>
             <span class="nav-label">Inicio</span>
         </a>
-        <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">PR</span><span class="nav-label">Proyectos</span><span class="nav-soon">Próximo</span></span>
+        <a class="nav-item<?= ($activePage ?? '') === 'proyectos' ? ' is-active' : '' ?>" href="<?= admin_escapar((string) ($adminBasePath ?? '')) ?>proyectos/index.php"<?= ($activePage ?? '') === 'proyectos' ? ' aria-current="page"' : '' ?>>
+            <span class="nav-index" aria-hidden="true">PR</span>
+            <span class="nav-label">Proyectos</span>
+        </a>
         <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">PG</span><span class="nav-label">Programas</span><span class="nav-soon">Próximo</span></span>
         <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">NT</span><span class="nav-label">Noticias</span><span class="nav-soon">Próximo</span></span>
         <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">DC</span><span class="nav-label">Documentos</span><span class="nav-soon">Próximo</span></span>

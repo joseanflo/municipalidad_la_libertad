@@ -73,7 +73,7 @@ function admin_exigir_usuario(PDO $pdo): array
 
     $userId = $_SESSION['admin_user_id'] ?? null;
     if (!is_int($userId) || $userId < 1) {
-        header('Location: login.php', true, 303);
+        header('Location: ' . (string) ($GLOBALS['adminBasePath'] ?? '') . 'login.php', true, 303);
         exit;
     }
 

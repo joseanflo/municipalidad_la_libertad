@@ -11,3 +11,8 @@ desktop.ini
 .env.*
 *.local
 *.log
+
+# Archivos subidos desde el panel; se versionan solo las reglas de protección.
+/uploads/proyectos/*
+!/uploads/proyectos/.htaccess
+!/uploads/proyectos/index.html
