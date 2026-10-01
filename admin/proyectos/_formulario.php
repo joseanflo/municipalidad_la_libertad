@@ -45,7 +45,7 @@ if (!defined('ADMIN_PROYECTOS_AUTHENTICATED')) {
             <?php if (isset($errors['orden'])): ?><span class="project-field-error"><?= admin_escapar($errors['orden']) ?></span><?php endif; ?>
         </div>
     </div>
-    <p class="project-form-note">El estado inicial será “borrador”. La visibilidad se cambia desde el listado.</p>
+    <p class="project-form-note">El proyecto se crea oculto. Puedes cambiar su visibilidad desde el listado.</p>
     <div class="project-form-actions">
         <button class="admin-button admin-button-primary" type="submit"><?= admin_escapar($submitLabel) ?></button>
         <a class="admin-button" href="index.php">Cancelar</a>

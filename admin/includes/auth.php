@@ -29,10 +29,59 @@ function admin_iniciar_sesion(): void
 function admin_token_csrf(): string
 {
     if (!isset($_SESSION['admin_csrf_token'])) {
-        $_SESSION['admin_csrf_token'] = bin2hex(random_bytes(32));
+        $closeAfterWrite = session_status() !== PHP_SESSION_ACTIVE;
+        if ($closeAfterWrite) {
+            admin_iniciar_sesion();
+        }
+
+        if (!isset($_SESSION['admin_csrf_token'])) {
+            $_SESSION['admin_csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        if ($closeAfterWrite) {
+            session_write_close();
+        }
     }
 
     return $_SESSION['admin_csrf_token'];
+}
+
+function admin_cerrar_sesion(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+}
+
+function admin_sesion_guardar(string $key, mixed $value): void
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        admin_iniciar_sesion();
+    }
+
+    $_SESSION[$key] = $value;
+    admin_cerrar_sesion();
+}
+
+function admin_sesion_consumir(string $key): mixed
+{
+    if (!array_key_exists($key, $_SESSION ?? [])) {
+        return null;
+    }
+
+    $closeAfterRead = session_status() !== PHP_SESSION_ACTIVE;
+    if ($closeAfterRead) {
+        admin_iniciar_sesion();
+    }
+
+    $value = $_SESSION[$key] ?? null;
+    unset($_SESSION[$key]);
+
+    if ($closeAfterRead) {
+        admin_cerrar_sesion();
+    }
+
+    return $value;
 }
 
 function admin_validar_csrf(mixed $token): bool
@@ -95,6 +144,9 @@ function admin_exigir_usuario(PDO $pdo): array
         header('Location: login.php', true, 303);
         exit;
     }
+
+    admin_token_csrf();
+    admin_cerrar_sesion();
 
     return $user;
 }

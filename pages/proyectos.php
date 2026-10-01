@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/image_paths.php';
 
 function proyectos_publicos_escapar(string $value): string
 {
@@ -11,48 +12,10 @@ function proyectos_publicos_escapar(string $value): string
 
 function proyectos_publicos_imagen_url(mixed $ruta, mixed $nombreAlmacenado): ?string
 {
-	if (
-		!is_string($ruta)
-		|| !is_string($nombreAlmacenado)
-		|| preg_match('#\Auploads/proyectos/([a-f0-9]{32}\.(?:jpg|png|webp))\z#', $ruta, $matches) !== 1
-		|| $matches[1] !== $nombreAlmacenado
-	) {
-		return null;
-	}
-
-	$projectRoot = dirname(__DIR__);
-	$uploadsDirectory = $projectRoot . DIRECTORY_SEPARATOR . 'uploads';
-	$managedDirectory = $uploadsDirectory . DIRECTORY_SEPARATOR . 'proyectos';
-	$realProjectRoot = realpath($projectRoot);
-	$realUploadsDirectory = realpath($uploadsDirectory);
-	$realManagedDirectory = realpath($managedDirectory);
-	if (
-		$realProjectRoot === false
-		|| $realUploadsDirectory === false
-		|| $realManagedDirectory === false
-		|| is_link($uploadsDirectory)
-		|| is_link($managedDirectory)
-		|| strcasecmp($realUploadsDirectory, $realProjectRoot . DIRECTORY_SEPARATOR . 'uploads') !== 0
-		|| strcasecmp($realManagedDirectory, $realUploadsDirectory . DIRECTORY_SEPARATOR . 'proyectos') !== 0
-	) {
-		return null;
-	}
-
-	$physicalPath = $realManagedDirectory . DIRECTORY_SEPARATOR . $matches[1];
-	if (is_link($physicalPath)) {
-		return null;
-	}
-
-	$realPhysicalPath = realpath($physicalPath);
-	if (
-		$realPhysicalPath === false
-		|| !is_file($realPhysicalPath)
-		|| strcasecmp(dirname($realPhysicalPath), $realManagedDirectory) !== 0
-	) {
-		return null;
-	}
-
-	return '../uploads/proyectos/' . rawurlencode($matches[1]);
+	return archivos_imagen_url_segura([
+		'ruta' => $ruta,
+		'nombre_almacenado' => $nombreAlmacenado,
+	], '../');
 }
 
 function proyectos_publicos_fecha(mixed $value): ?string

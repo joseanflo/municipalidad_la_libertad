@@ -16,3 +16,6 @@ desktop.ini
 /uploads/proyectos/*
 !/uploads/proyectos/.htaccess
 !/uploads/proyectos/index.html
+/uploads/programas/*
+!/uploads/programas/.htaccess
+!/uploads/programas/index.html

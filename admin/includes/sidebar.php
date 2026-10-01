@@ -21,7 +21,10 @@
             <span class="nav-index" aria-hidden="true">PR</span>
             <span class="nav-label">Proyectos</span>
         </a>
-        <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">PG</span><span class="nav-label">Programas</span><span class="nav-soon">Próximo</span></span>
+        <a class="nav-item<?= ($activePage ?? '') === 'programas' ? ' is-active' : '' ?>" href="<?= admin_escapar((string) ($adminBasePath ?? '')) ?>programas/index.php"<?= ($activePage ?? '') === 'programas' ? ' aria-current="page"' : '' ?>>
+            <span class="nav-index" aria-hidden="true">PG</span>
+            <span class="nav-label">Programas</span>
+        </a>
         <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">NT</span><span class="nav-label">Noticias</span><span class="nav-soon">Próximo</span></span>
         <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">DC</span><span class="nav-label">Documentos</span><span class="nav-soon">Próximo</span></span>
         <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">FB</span><span class="nav-label">Publicaciones de Facebook</span><span class="nav-soon">Próximo</span></span>

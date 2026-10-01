@@ -394,10 +394,22 @@ body {
 .program-card { height: 100%; overflow: hidden; background: var(--color-white); border: 1px solid rgba(18, 59, 49, .1); box-shadow: var(--shadow-soft); transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease; }
 .program-card:hover { border-color: var(--color-gold-400); box-shadow: 0 16px 35px rgba(18, 59, 49, .13); transform: translateY(-3px); }
 .program-placeholder { display: flex; min-height: 205px; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; color: var(--color-green-700); background: linear-gradient(135deg, #edf3ed, #f8f7f1); font-family: Arial, sans-serif; font-size: .7rem; letter-spacing: .1em; text-align: center; text-transform: uppercase; }
+.program-placeholder--image { position: relative; overflow: hidden; padding: 0; }
+.program-placeholder--image img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.program-detail-photo { display: flex; min-height: 0; height: auto; align-items: flex-start; justify-content: center; background: transparent; border: 0; }
+.program-detail-photo img { position: static; inset: auto; width: auto; max-width: 100%; height: auto; max-height: 70vh; object-fit: contain; }
 .program-placeholder i { color: var(--color-gold-400); font-size: 1.9rem; }
 .program-card--omm .program-placeholder { min-height: 290px; }
 .program-card--future .program-placeholder { min-height: 205px; color: var(--color-muted); }
 .program-card-body { padding: 1.5rem 1.6rem 1.7rem; }
+.program-detail-copy { height: auto; overflow: visible; }
+.program-detail-copy h2 { margin: 0; color: var(--color-green-950); font-size: 1.45rem; font-weight: 400; line-height: 1.2; }
+.program-detail-page .internal-hero-title,
+.program-detail-page .internal-hero-lead,
+.program-detail-copy h2,
+.program-detail-description { min-width: 0; overflow-wrap: anywhere; }
+.program-detail-description { margin-top: 1rem; color: var(--color-muted); font-size: .98rem; line-height: 1.7; white-space: normal; }
+.program-detail-gallery { margin-top: 3rem; }
 .program-card-body .card-kicker { margin: 0 0 .65rem; }
 .program-card h3 { margin: 0; color: var(--color-green-950); font-size: 1.45rem; font-weight: 400; line-height: 1.2; }
 .program-card p:not(.card-kicker) { margin: .8rem 0 0; color: var(--color-muted); font-size: .98rem; line-height: 1.65; }

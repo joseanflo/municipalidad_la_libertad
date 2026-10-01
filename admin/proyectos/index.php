@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 try {
     $statement = $pdo->query(
-        'SELECT id, titulo, resumen, estado, ubicacion, fecha_inicio, fecha_finalizacion, visible, orden '
+        'SELECT id, titulo, resumen, ubicacion, fecha_inicio, fecha_finalizacion, visible, orden '
         . 'FROM proyectos ORDER BY orden ASC, updated_at DESC, id DESC'
     );
     $projects = $statement->fetchAll();
@@ -85,7 +85,6 @@ require dirname(__DIR__) . '/includes/header.php';
                 <thead>
                     <tr>
                         <th scope="col">Proyecto</th>
-                        <th scope="col">Estado</th>
                         <th scope="col">Visibilidad</th>
                         <th scope="col">Ubicación</th>
                         <th scope="col">Fechas</th>
@@ -109,7 +108,6 @@ require dirname(__DIR__) . '/includes/header.php';
                                     <span class="project-summary"><?= admin_escapar((string) $project['resumen']) ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td><span class="project-status"><?= admin_escapar((string) $project['estado']) ?></span></td>
                             <td><span class="project-status<?= $visible ? ' project-status-visible' : '' ?>"><?= $visible ? 'Visible' : 'Oculto' ?></span></td>
                             <td><?= admin_escapar((string) ($project['ubicacion'] ?? '—')) ?></td>
                             <td><?= admin_escapar($period !== '' ? $period : '—') ?></td>

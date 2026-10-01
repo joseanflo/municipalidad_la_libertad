@@ -26,7 +26,7 @@ if (!is_array($project)) {
 
 try {
     $statement = $pdo->prepare(
-        'SELECT a.id, a.nombre_original, a.ruta, a.mime_type, a.tamano_bytes, ap.es_principal, ap.orden '
+        'SELECT a.id, a.nombre_original, a.ruta, a.nombre_almacenado, a.mime_type, a.tamano_bytes, ap.es_principal, ap.orden '
         . 'FROM archivos_proyectos ap INNER JOIN archivos a ON a.id = ap.archivo_id '
         . 'WHERE ap.proyecto_id = :proyecto_id ORDER BY ap.orden, ap.archivo_id'
     );
@@ -48,8 +48,7 @@ $values = [
 ];
 $originalTitle = $values['titulo'];
 $errors = [];
-$imageMessage = $_SESSION['proyectos_imagen_mensaje'] ?? null;
-unset($_SESSION['proyectos_imagen_mensaje']);
+$imageMessage = admin_sesion_consumir('proyectos_imagen_mensaje');
 if (!is_array($imageMessage) || !is_string($imageMessage['texto'] ?? null)) {
     $imageMessage = null;
 }
@@ -139,13 +138,7 @@ require dirname(__DIR__) . '/includes/header.php';
         <div class="project-image-grid">
             <?php foreach ($projectImages as $image): ?>
                 <?php
-                $storedName = proyectos_nombre_imagen_administrada((string) $image['ruta']);
-                $storedFile = $storedName === null
-                    ? null
-                    : dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'proyectos' . DIRECTORY_SEPARATOR . $storedName;
-                $previewUrl = $storedFile !== null && is_file($storedFile) && !is_link($storedFile)
-                    ? '../../uploads/proyectos/' . rawurlencode($storedName)
-                    : null;
+                $previewUrl = admin_archivos_imagen_url_segura($image, '../../');
                 $isPrincipal = (int) $image['es_principal'] === 1;
                 ?>
                 <article class="project-image-item">

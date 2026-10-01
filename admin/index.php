@@ -5,10 +5,37 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 
 try {
-    $user = admin_exigir_usuario(obtener_conexion());
+    $pdo = obtener_conexion();
+    $user = admin_exigir_usuario($pdo);
 } catch (Throwable) {
     http_response_code(503);
     exit('Servicio temporalmente no disponible.');
+}
+
+$statistics = [];
+$statisticsUnavailable = false;
+try {
+    $statement = $pdo->query(
+        "SELECT 'proyectos' AS modulo, COUNT(*) AS total, "
+        . 'COALESCE(SUM(visible = 1), 0) AS visibles, '
+        . 'COALESCE(SUM(visible = 0), 0) AS ocultos FROM proyectos '
+        . 'UNION ALL '
+        . "SELECT 'programas' AS modulo, COUNT(*) AS total, "
+        . 'COALESCE(SUM(visible = 1), 0) AS visibles, '
+        . 'COALESCE(SUM(visible = 0), 0) AS ocultos FROM programas'
+    );
+
+    foreach ($statement->fetchAll() as $row) {
+        $statistics[$row['modulo']] = [
+            'total' => (int) $row['total'],
+            'visibles' => (int) $row['visibles'],
+            'ocultos' => (int) $row['ocultos'],
+        ];
+    }
+
+    $statisticsUnavailable = !isset($statistics['proyectos'], $statistics['programas']);
+} catch (Throwable) {
+    $statisticsUnavailable = true;
 }
 
 $pageTitle = 'Panel administrativo';
@@ -18,61 +45,41 @@ require __DIR__ . '/includes/header.php';
 <section class="welcome-panel" aria-labelledby="welcome-title">
     <p class="eyebrow">Alcaldía Municipal · La Libertad, Comayagua</p>
     <h1 id="welcome-title">Panel administrativo</h1>
-    <p class="welcome-copy">Desde aquí podrás administrar y mantener actualizado el contenido del portal municipal.</p>
+    <p class="welcome-copy">Gestione desde aquí el contenido del Portal Municipal.</p>
 </section>
 
-<section class="module-section" aria-labelledby="module-heading">
+<section class="dashboard-section" aria-labelledby="dashboard-title">
     <div class="section-heading">
         <div>
-            <p class="eyebrow">Gestión del portal</p>
-            <h2 id="module-heading">Áreas administrativas</h2>
+            <p class="eyebrow">Estado del contenido</p>
+            <h2 id="dashboard-title">Resumen general</h2>
         </div>
-        <span class="section-note">Módulos en preparación</span>
     </div>
 
-    <div class="module-grid">
-        <article class="module-card">
-            <span class="module-index" aria-hidden="true">01</span>
-            <h3>Proyectos</h3>
-            <p>Espacio previsto para organizar los proyectos municipales.</p>
-            <span class="module-status">Próximamente</span>
-        </article>
-        <article class="module-card">
-            <span class="module-index" aria-hidden="true">02</span>
-            <h3>Programas</h3>
-            <p>Gestión futura de los programas y servicios institucionales.</p>
-            <span class="module-status">Próximamente</span>
-        </article>
-        <article class="module-card">
-            <span class="module-index" aria-hidden="true">03</span>
-            <h3>Noticias</h3>
-            <p>Preparación de noticias y avisos para el portal municipal.</p>
-            <span class="module-status">Próximamente</span>
-        </article>
-        <article class="module-card">
-            <span class="module-index" aria-hidden="true">04</span>
-            <h3>Documentos</h3>
-            <p>Organización futura de documentos y recursos públicos.</p>
-            <span class="module-status">Próximamente</span>
-        </article>
-        <article class="module-card">
-            <span class="module-index" aria-hidden="true">05</span>
-            <h3>Publicaciones de Facebook</h3>
-            <p>Espacio previsto para publicaciones oficiales y su distribución por secciones.</p>
-            <span class="module-status">Próximamente</span>
-        </article>
-        <article class="module-card">
-            <span class="module-index" aria-hidden="true">06</span>
-            <h3>Mensajes de contacto</h3>
-            <p>Área futura para consultar los mensajes recibidos por la Alcaldía.</p>
-            <span class="module-status">Próximamente</span>
-        </article>
-        <article class="module-card">
-            <span class="module-index" aria-hidden="true">07</span>
-            <h3>Usuarios</h3>
-            <p>Administración futura de cuentas y permisos del panel.</p>
-            <span class="module-status">Próximamente</span>
-        </article>
-    </div>
+    <?php if ($statisticsUnavailable): ?>
+        <p class="admin-alert admin-alert-error" role="status">No fue posible cargar las estadísticas en este momento.</p>
+    <?php else: ?>
+        <div class="dashboard-groups">
+            <?php foreach (['proyectos' => 'Proyectos', 'programas' => 'Programas'] as $module => $label): ?>
+                <section class="dashboard-group dashboard-group-<?= admin_escapar($module) ?>" aria-labelledby="dashboard-<?= admin_escapar($module) ?>-title">
+                    <h3 id="dashboard-<?= admin_escapar($module) ?>-title"><?= admin_escapar($label) ?></h3>
+                    <dl class="dashboard-metrics">
+                        <div class="dashboard-metric">
+                            <dt>Total</dt>
+                            <dd><?= $statistics[$module]['total'] ?></dd>
+                        </div>
+                        <div class="dashboard-metric dashboard-metric-visible">
+                            <dt>Visibles</dt>
+                            <dd><?= $statistics[$module]['visibles'] ?></dd>
+                        </div>
+                        <div class="dashboard-metric dashboard-metric-hidden">
+                            <dt>Ocultos</dt>
+                            <dd><?= $statistics[$module]['ocultos'] ?></dd>
+                        </div>
+                    </dl>
+                </section>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
 </section>
 <?php require __DIR__ . '/includes/footer.php'; ?>
