@@ -27,7 +27,10 @@
         </a>
         <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">NT</span><span class="nav-label">Noticias</span><span class="nav-soon">Próximo</span></span>
         <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">DC</span><span class="nav-label">Documentos</span><span class="nav-soon">Próximo</span></span>
-        <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">FB</span><span class="nav-label">Publicaciones de Facebook</span><span class="nav-soon">Próximo</span></span>
+        <a class="nav-item<?= ($activePage ?? '') === 'facebook' ? ' is-active' : '' ?>" href="<?= admin_escapar((string) ($adminBasePath ?? '')) ?>publicaciones_facebook/index.php"<?= ($activePage ?? '') === 'facebook' ? ' aria-current="page"' : '' ?>>
+            <span class="nav-index" aria-hidden="true">FB</span>
+            <span class="nav-label">Publicaciones de Facebook</span>
+        </a>
         <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">MC</span><span class="nav-label">Mensajes de contacto</span><span class="nav-soon">Próximo</span></span>
         <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">US</span><span class="nav-label">Usuarios</span><span class="nav-soon">Próximo</span></span>
     </nav>

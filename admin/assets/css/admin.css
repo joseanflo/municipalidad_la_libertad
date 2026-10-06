@@ -666,6 +666,53 @@ a.nav-item:hover {
     gap: 6px;
 }
 
+.project-fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.project-fieldset legend,
+.project-field-label {
+    margin: 0;
+    padding: 0;
+    color: var(--ink-900);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.project-fieldset legend {
+    float: none;
+    width: auto;
+}
+
+.facebook-publication-sections {
+    gap: 9px;
+}
+
+.project-form .facebook-publication-checkbox-option {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-900);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.project-form .facebook-publication-checkbox {
+    appearance: auto;
+    width: 16px;
+    min-width: 16px;
+    height: 16px;
+    min-height: 16px;
+    flex: 0 0 16px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--green-900);
+}
+
 .project-field-wide {
     grid-column: 1 / -1;
 }

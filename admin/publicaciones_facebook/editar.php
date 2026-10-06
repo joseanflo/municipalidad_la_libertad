@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/common.php';
+
+$publicationId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+if ($publicationId === false || $publicationId < 1) {
+    http_response_code(404);
+    exit('No se encontró la publicación solicitada.');
+}
+
+try {
+    $statement = $pdo->prepare(
+        'SELECT id, url_publicacion, titulo_descripcion, visible, orden '
+        . 'FROM publicaciones_facebook WHERE id = :id LIMIT 1'
+    );
+    $statement->execute(['id' => $publicationId]);
+    $publication = $statement->fetch();
+} catch (Throwable) {
+    http_response_code(503);
+    exit('No se pudo cargar la publicación. Intenta nuevamente más tarde.');
+}
+
+if (!is_array($publication)) {
+    http_response_code(404);
+    exit('No se encontró la publicación solicitada.');
+}
+
+try {
+    $statement = $pdo->prepare(
+        'SELECT seccion FROM publicaciones_facebook_secciones '
+        . 'WHERE publicacion_facebook_id = :id ORDER BY seccion'
+    );
+    $statement->execute(['id' => $publicationId]);
+    $assignedSections = array_map(
+        static fn (array $row): string => (string) $row['seccion'],
+        $statement->fetchAll()
+    );
+} catch (Throwable) {
+    http_response_code(503);
+    exit('No se pudieron cargar las ubicaciones de la publicación. Intenta nuevamente más tarde.');
+}
+
+$values = [
+    'url_publicacion' => (string) $publication['url_publicacion'],
+    'titulo_descripcion' => (string) ($publication['titulo_descripcion'] ?? ''),
+    'orden' => (string) $publication['orden'],
+    'visible' => (int) $publication['visible'] === 1 ? '1' : '0',
+    'secciones' => $assignedSections,
+];
+$errors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!admin_validar_csrf($_POST['csrf_token'] ?? null)) {
+        http_response_code(400);
+        exit('Solicitud no válida.');
+    }
+
+    [$values, $errors] = publicaciones_facebook_validar_datos($_POST);
+
+    if ($errors === []) {
+        try {
+            $pdo->beginTransaction();
+            $statement = $pdo->prepare(
+                'SELECT id FROM publicaciones_facebook WHERE id = :id FOR UPDATE'
+            );
+            $statement->execute(['id' => $publicationId]);
+            if ($statement->fetch() === false) {
+                throw new RuntimeException('La publicación ya no existe.');
+            }
+
+            $statement = $pdo->prepare(
+                'UPDATE publicaciones_facebook SET url_publicacion = :url_publicacion, '
+                . 'titulo_descripcion = :titulo_descripcion, orden = :orden, visible = :visible '
+                . 'WHERE id = :id'
+            );
+            $statement->execute([
+                'url_publicacion' => $values['url_publicacion'],
+                'titulo_descripcion' => $values['titulo_descripcion'] === '' ? null : $values['titulo_descripcion'],
+                'orden' => (int) $values['orden'],
+                'visible' => (int) $values['visible'],
+                'id' => $publicationId,
+            ]);
+
+            $statement = $pdo->prepare(
+                'DELETE FROM publicaciones_facebook_secciones WHERE publicacion_facebook_id = :id'
+            );
+            $statement->execute(['id' => $publicationId]);
+            $statement = $pdo->prepare(
+                'INSERT INTO publicaciones_facebook_secciones (publicacion_facebook_id, seccion) '
+                . 'VALUES (:publicacion_facebook_id, :seccion)'
+            );
+            foreach ($values['secciones'] as $section) {
+                $statement->execute([
+                    'publicacion_facebook_id' => $publicationId,
+                    'seccion' => $section,
+                ]);
+            }
+
+            $pdo->commit();
+            publicaciones_facebook_redirigir_con_mensaje('La publicación se actualizó correctamente.');
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if (publicaciones_facebook_es_conflicto_url($exception)) {
+                $errors['url_publicacion'] = 'Esa URL ya está registrada en otra publicación.';
+            } else {
+                $errors['form'] = 'No se pudo actualizar la publicación. Revisa los datos e intenta nuevamente.';
+            }
+        }
+    }
+}
+
+$pageTitle = 'Editar publicación';
+$submitLabel = 'Guardar cambios';
+$formAction = 'editar.php?id=' . (int) $publication['id'];
+require dirname(__DIR__) . '/includes/header.php';
+?>
+<section aria-labelledby="facebook-publication-form-title">
+    <div class="content-toolbar">
+        <div>
+            <p class="eyebrow">Gestión del portal</p>
+            <h1 id="facebook-publication-form-title">Editar publicación</h1>
+        </div>
+    </div>
+    <?php require __DIR__ . '/_formulario.php'; ?>
+</section>
+<?php require dirname(__DIR__) . '/includes/footer.php'; ?>

@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/common.php';
+
+$values = [
+    'url_publicacion' => '',
+    'titulo_descripcion' => '',
+    'orden' => '0',
+    'visible' => '1',
+    'secciones' => [],
+];
+$errors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!admin_validar_csrf($_POST['csrf_token'] ?? null)) {
+        http_response_code(400);
+        exit('Solicitud no válida.');
+    }
+
+    [$values, $errors] = publicaciones_facebook_validar_datos($_POST);
+
+    if ($errors === []) {
+        try {
+            $pdo->beginTransaction();
+            $statement = $pdo->prepare(
+                'INSERT INTO publicaciones_facebook '
+                . '(usuario_id, url_publicacion, titulo_descripcion, orden, visible) '
+                . 'VALUES (:usuario_id, :url_publicacion, :titulo_descripcion, :orden, :visible)'
+            );
+            $statement->execute([
+                'usuario_id' => (int) $user['id'],
+                'url_publicacion' => $values['url_publicacion'],
+                'titulo_descripcion' => $values['titulo_descripcion'] === '' ? null : $values['titulo_descripcion'],
+                'orden' => (int) $values['orden'],
+                'visible' => (int) $values['visible'],
+            ]);
+            $publicationId = (int) $pdo->lastInsertId();
+            if ($publicationId < 1) {
+                throw new RuntimeException('No se pudo obtener el identificador de la publicación.');
+            }
+
+            $statement = $pdo->prepare(
+                'INSERT INTO publicaciones_facebook_secciones (publicacion_facebook_id, seccion) '
+                . 'VALUES (:publicacion_facebook_id, :seccion)'
+            );
+            foreach ($values['secciones'] as $section) {
+                $statement->execute([
+                    'publicacion_facebook_id' => $publicationId,
+                    'seccion' => $section,
+                ]);
+            }
+
+            $pdo->commit();
+            publicaciones_facebook_redirigir_con_mensaje('La publicación se registró correctamente.');
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if (publicaciones_facebook_es_conflicto_url($exception)) {
+                $errors['url_publicacion'] = 'Esa URL ya está registrada. Edita la publicación existente para cambiar sus ubicaciones.';
+            } else {
+                $errors['form'] = 'No se pudo guardar la publicación. Revisa los datos e intenta nuevamente.';
+            }
+        }
+    }
+}
+
+$pageTitle = 'Registrar publicación';
+$submitLabel = 'Registrar publicación';
+$formAction = 'crear.php';
+require dirname(__DIR__) . '/includes/header.php';
+?>
+<section aria-labelledby="facebook-publication-form-title">
+    <div class="content-toolbar">
+        <div>
+            <p class="eyebrow">Gestión del portal</p>
+            <h1 id="facebook-publication-form-title">Registrar publicación</h1>
+        </div>
+    </div>
+    <?php require __DIR__ . '/_formulario.php'; ?>
+</section>
+<?php require dirname(__DIR__) . '/includes/footer.php'; ?>
