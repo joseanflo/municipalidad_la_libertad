@@ -17,12 +17,14 @@ if (!defined('ADMIN_PROGRAMAS_AUTHENTICATED')) {
         </div>
         <div class="project-field project-field-wide">
             <label for="resumen">Resumen</label>
-            <input type="text" id="resumen" name="resumen" maxlength="500" value="<?= admin_escapar($values['resumen']) ?>">
+            <input type="text" id="resumen" name="resumen" maxlength="500" aria-describedby="resumen-descripcion-ayuda<?= isset($errors['contenido_minimo']) ? ' resumen-descripcion-error' : '' ?>" value="<?= admin_escapar($values['resumen']) ?>">
             <?php if (isset($errors['resumen'])): ?><span class="project-field-error"><?= admin_escapar($errors['resumen']) ?></span><?php endif; ?>
         </div>
         <div class="project-field project-field-wide">
             <label for="descripcion">Descripción</label>
-            <textarea id="descripcion" name="descripcion" rows="7"><?= admin_escapar($values['descripcion']) ?></textarea>
+            <textarea id="descripcion" name="descripcion" rows="7" aria-describedby="resumen-descripcion-ayuda<?= isset($errors['contenido_minimo']) ? ' resumen-descripcion-error' : '' ?>"><?= admin_escapar($values['descripcion']) ?></textarea>
+            <span class="project-form-note" id="resumen-descripcion-ayuda">Completa al menos uno de estos campos: Resumen o Descripción.</span>
+            <?php if (isset($errors['contenido_minimo'])): ?><span class="project-field-error" id="resumen-descripcion-error" role="alert"><?= admin_escapar($errors['contenido_minimo']) ?></span><?php endif; ?>
         </div>
         <div class="project-field">
             <label for="orden">Orden</label>

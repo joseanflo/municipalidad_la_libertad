@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+$adminBasePath = '../';
+$GLOBALS['adminBasePath'] = $adminBasePath;
+$activePage = 'noticias';
+
+require_once dirname(__DIR__, 2) . '/includes/auth.php';
+
+try {
+    $pdo = obtener_conexion();
+    $user = admin_exigir_usuario($pdo);
+} catch (Throwable) {
+    http_response_code(503);
+    exit('Servicio temporalmente no disponible.');
+}
+
+if (!in_array($user['rol'] ?? null, ['Administrador', 'Editor'], true)) {
+    http_response_code(403);
+    exit('No tienes permisos para gestionar noticias.');
+}
+
+define('ADMIN_NOTICIAS_AUTHENTICATED', true);
+
+function noticias_redirigir_con_mensaje(string $mensaje): never
+{
+    admin_sesion_guardar('noticias_mensaje', $mensaje);
+    header('Location: index.php', true, 303);
+    exit;
+}
+
+function noticias_obtener_mensaje(): ?string
+{
+    $mensaje = admin_sesion_consumir('noticias_mensaje');
+
+    return is_string($mensaje) ? $mensaje : null;
+}
+
+function noticias_longitud(string $value): int
+{
+    return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
+}
+
+function noticias_validar_fecha_publicacion(string $value): bool
+{
+    if ($value === '') {
+        return true;
+    }
+
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value);
+
+    return $date instanceof DateTimeImmutable && $date->format('Y-m-d\TH:i') === $value;
+}
+
+function noticias_fecha_publicacion_bd(string $value): ?string
+{
+    if ($value === '') {
+        return null;
+    }
+
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value);
+
+    return $date instanceof DateTimeImmutable ? $date->format('Y-m-d H:i:s') : null;
+}
+
+function noticias_fecha_publicacion_formulario(mixed $value): string
+{
+    if (!is_string($value) || $value === '') {
+        return '';
+    }
+
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value);
+
+    return $date instanceof DateTimeImmutable ? $date->format('Y-m-d\TH:i') : '';
+}
+
+function noticias_validar_datos(array $source): array
+{
+    $read = static fn (string $key): string => is_string($source[$key] ?? null)
+        ? trim($source[$key])
+        : '';
+
+    $values = [
+        'titulo' => $read('titulo'),
+        'resumen' => $read('resumen'),
+        'contenido' => is_string($source['contenido'] ?? null) ? trim($source['contenido']) : '',
+        'fecha_publicacion' => $read('fecha_publicacion'),
+        'orden' => $read('orden'),
+    ];
+    $errors = [];
+
+    if ($values['titulo'] === '') {
+        $errors['titulo'] = 'El título es obligatorio.';
+    } elseif (noticias_longitud($values['titulo']) > 200) {
+        $errors['titulo'] = 'El título no puede superar 200 caracteres.';
+    }
+
+    if (noticias_longitud($values['resumen']) > 500) {
+        $errors['resumen'] = 'El resumen no puede superar 500 caracteres.';
+    }
+
+    if ($values['contenido'] === '') {
+        $errors['contenido'] = 'El contenido es obligatorio.';
+    }
+
+    if (!noticias_validar_fecha_publicacion($values['fecha_publicacion'])) {
+        $errors['fecha_publicacion'] = 'Indica una fecha y hora de publicación válidas.';
+    }
+
+    $order = filter_var($values['orden'], FILTER_VALIDATE_INT);
+    if ($order === false || $order < -2147483648 || $order > 2147483647) {
+        $errors['orden'] = 'El orden debe ser un número entero válido.';
+    } else {
+        $values['orden'] = (string) $order;
+    }
+
+    return [$values, $errors];
+}
+
+function noticias_generar_slug(PDO $pdo, string $titulo, ?int $excludeId = null): string
+{
+    $transliterated = function_exists('iconv')
+        ? @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $titulo)
+        : false;
+    $source = strtolower(is_string($transliterated) ? $transliterated : $titulo);
+    $base = trim((string) preg_replace('/[^a-z0-9]+/', '-', $source), '-');
+    $base = substr($base !== '' ? $base : 'noticia', 0, 220);
+    $base = rtrim($base, '-') ?: 'noticia';
+
+    for ($suffix = 1; ; $suffix++) {
+        $ending = $suffix === 1 ? '' : '-' . $suffix;
+        $candidate = substr($base, 0, 220 - strlen($ending)) . $ending;
+        $sql = 'SELECT id FROM noticias WHERE slug = :slug';
+        $parameters = ['slug' => $candidate];
+
+        if ($excludeId !== null) {
+            $sql .= ' AND id <> :id';
+            $parameters['id'] = $excludeId;
+        }
+
+        $statement = $pdo->prepare($sql . ' LIMIT 1');
+        $statement->execute($parameters);
+        if ($statement->fetch() === false) {
+            return $candidate;
+        }
+    }
+}
+
+function noticias_valor_bd(string $value): ?string
+{
+    return $value === '' ? null : $value;
+}

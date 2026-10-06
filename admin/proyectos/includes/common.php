@@ -81,6 +81,10 @@ function proyectos_validar_datos(array $source): array
         $errors['resumen'] = 'El resumen no puede superar 500 caracteres.';
     }
 
+    if ($values['resumen'] === '' && $values['descripcion'] === '') {
+        $errors['contenido_minimo'] = 'Completa al menos uno de estos campos: Resumen o Descripción.';
+    }
+
     if (proyectos_longitud($values['ubicacion']) > 255) {
         $errors['ubicacion'] = 'La ubicación no puede superar 255 caracteres.';
     }

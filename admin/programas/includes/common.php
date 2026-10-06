@@ -67,6 +67,10 @@ function programas_validar_datos(array $source): array
         $errors['resumen'] = 'El resumen no puede superar 500 caracteres.';
     }
 
+    if ($values['resumen'] === '' && $values['descripcion'] === '') {
+        $errors['contenido_minimo'] = 'Completa al menos uno de estos campos: Resumen o Descripción.';
+    }
+
     $order = filter_var($values['orden'], FILTER_VALIDATE_INT);
     if ($order === false || $order < -2147483648 || $order > 2147483647) {
         $errors['orden'] = 'El orden debe ser un número entero válido.';
