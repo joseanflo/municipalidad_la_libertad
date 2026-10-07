@@ -7,6 +7,7 @@ $GLOBALS['adminBasePath'] = $adminBasePath;
 $activePage = 'noticias';
 
 require_once dirname(__DIR__, 2) . '/includes/auth.php';
+require_once dirname(__DIR__, 2) . '/includes/image_repository.php';
 
 try {
     $pdo = obtener_conexion();
@@ -35,6 +36,126 @@ function noticias_obtener_mensaje(): ?string
     $mensaje = admin_sesion_consumir('noticias_mensaje');
 
     return is_string($mensaje) ? $mensaje : null;
+}
+
+function noticias_imagen_redirigir(int $newsId, string $message, bool $isError = false): never
+{
+    admin_sesion_guardar('noticias_imagen_mensaje', [
+        'texto' => $message,
+        'error' => $isError,
+    ]);
+    header('Location: editar.php?id=' . $newsId, true, 303);
+    exit;
+}
+
+function noticias_imagenes_validar_subidas(mixed $files): array
+{
+    return admin_imagenes_normalizar_subidas($files);
+}
+
+function noticias_imagenes_agregar(PDO $pdo, int $newsId, int $userId, array $uploads, array &$storedPaths): int
+{
+    $statement = $pdo->prepare(
+        'SELECT archivo_id, es_principal, orden FROM archivos_noticias '
+        . 'WHERE noticia_id = :noticia_id ORDER BY es_principal DESC, orden, archivo_id FOR UPDATE'
+    );
+    $statement->execute(['noticia_id' => $newsId]);
+    $associations = $statement->fetchAll();
+
+    $associatedFileIds = [];
+    $principalFileId = null;
+    $nextOrder = 0;
+    foreach ($associations as $association) {
+        $fileId = (int) $association['archivo_id'];
+        $associatedFileIds[$fileId] = true;
+        $nextOrder = max($nextOrder, (int) $association['orden'] + 1);
+        if ($principalFileId === null && (int) $association['es_principal'] === 1) {
+            $principalFileId = $fileId;
+        }
+    }
+
+    if ($associations !== []) {
+        if ($principalFileId === null) {
+            $principalFileId = (int) $associations[0]['archivo_id'];
+        }
+        $statement = $pdo->prepare(
+            'UPDATE archivos_noticias SET es_principal = 0 WHERE noticia_id = :noticia_id'
+        );
+        $statement->execute(['noticia_id' => $newsId]);
+        $statement = $pdo->prepare(
+            'UPDATE archivos_noticias SET es_principal = 1 '
+            . 'WHERE noticia_id = :noticia_id AND archivo_id = :archivo_id'
+        );
+        $statement->execute(['noticia_id' => $newsId, 'archivo_id' => $principalFileId]);
+    }
+
+    $addedCount = 0;
+    foreach ($uploads as $upload) {
+        $statement = $pdo->prepare(
+            'SELECT id, ruta, nombre_almacenado, mime_type FROM archivos '
+            . 'WHERE hash_archivo = :hash FOR UPDATE'
+        );
+        $statement->execute(['hash' => $upload['hash']]);
+        $existingFile = $statement->fetch();
+
+        if (is_array($existingFile)) {
+            $managedPath = admin_archivos_imagen_ruta_segura($existingFile);
+            if (
+                $existingFile['mime_type'] !== $upload['mime']
+                || $managedPath === null
+                || !is_file($managedPath)
+                || is_link($managedPath)
+            ) {
+                throw new RuntimeException('No se pudo reutilizar el archivo existente con seguridad.');
+            }
+            $fileId = (int) $existingFile['id'];
+        } else {
+            $stored = admin_archivos_almacenar_nuevo($pdo, $upload, $userId, 'noticias');
+            $storedPaths[] = $stored['path'];
+            $fileId = $stored['id'];
+        }
+
+        if (isset($associatedFileIds[$fileId])) {
+            continue;
+        }
+
+        $isPrincipal = $principalFileId === null ? 1 : 0;
+        $statement = $pdo->prepare(
+            'INSERT INTO archivos_noticias (archivo_id, noticia_id, es_principal, orden) '
+            . 'VALUES (:archivo_id, :noticia_id, :es_principal, :orden)'
+        );
+        $statement->execute([
+            'archivo_id' => $fileId,
+            'noticia_id' => $newsId,
+            'es_principal' => $isPrincipal,
+            'orden' => $nextOrder,
+        ]);
+
+        $associatedFileIds[$fileId] = true;
+        $principalFileId ??= $fileId;
+        $nextOrder++;
+        $addedCount++;
+    }
+
+    return $addedCount;
+}
+
+function noticias_imagenes_limpiar_subidas_revertidas(array $storedPaths): bool
+{
+    $cleanupSucceeded = true;
+    foreach ($storedPaths as $storedPath) {
+        if (!is_string($storedPath)) {
+            $cleanupSucceeded = false;
+            continue;
+        }
+
+        $safePath = admin_archivos_nueva_ruta_segura($storedPath);
+        if ($safePath === null || !@unlink($safePath)) {
+            $cleanupSucceeded = false;
+        }
+    }
+
+    return $cleanupSucceeded;
 }
 
 function noticias_longitud(string $value): int

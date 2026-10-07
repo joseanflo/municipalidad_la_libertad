@@ -1,0 +1,5 @@
+Options -ExecCGI
+RemoveHandler .php .phtml .phar .php3 .php4 .php5 .php7 .cgi .pl .py .sh
+<FilesMatch "^(?:\.cleanup-[a-f0-9]{32}|.*\.(?i:php[0-9]*|phtml|phar|cgi|pl|py|sh))$">
+    Require all denied
+</FilesMatch>

@@ -7,7 +7,7 @@ if (!defined('ADMIN_NOTICIAS_AUTHENTICATED')) {
 <?php if (!empty($errors['form'])): ?>
     <p class="admin-alert admin-alert-error" role="alert"><?= admin_escapar($errors['form']) ?></p>
 <?php endif; ?>
-<form class="project-form" method="post" action="<?= admin_escapar($formAction) ?>">
+<form class="project-form" method="post" action="<?= admin_escapar($formAction) ?>"<?= !empty($allowNewsImageUpload) ? ' enctype="multipart/form-data"' : '' ?>>
     <input type="hidden" name="csrf_token" value="<?= admin_escapar(admin_token_csrf()) ?>">
     <div class="project-form-grid">
         <div class="project-field project-field-wide">
@@ -25,6 +25,14 @@ if (!defined('ADMIN_NOTICIAS_AUTHENTICATED')) {
             <textarea id="contenido" name="contenido" rows="10" required><?= admin_escapar($values['contenido']) ?></textarea>
             <?php if (isset($errors['contenido'])): ?><span class="project-field-error"><?= admin_escapar($errors['contenido']) ?></span><?php endif; ?>
         </div>
+        <?php if (!empty($allowNewsImageUpload)): ?>
+            <div class="project-field project-field-wide">
+                <label for="imagenes-noticia">Imágenes</label>
+                <input type="file" id="imagenes-noticia" name="imagenes[]" accept="image/jpeg,image/png,image/webp" multiple>
+                <span class="project-form-note">JPG, PNG o WEBP · Máximo 5 MB por imagen</span>
+                <?php if (is_string($imageUploadError ?? null)): ?><span class="project-field-error" role="alert"><?= admin_escapar((string) ($imageUploadError ?? '')) ?></span><?php endif; ?>
+            </div>
+        <?php endif; ?>
         <div class="project-field">
             <label for="fecha-publicacion">Fecha de publicación</label>
             <input type="datetime-local" id="fecha-publicacion" name="fecha_publicacion" value="<?= admin_escapar($values['fecha_publicacion']) ?>">

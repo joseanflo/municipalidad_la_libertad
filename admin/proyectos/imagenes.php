@@ -38,8 +38,17 @@ if (in_array($action, ['reemplazar', 'principal', 'eliminar'], true)) {
     }
 }
 
+$uploads = [];
 $upload = null;
-if (in_array($action, ['subir', 'reemplazar'], true)) {
+if ($action === 'subir') {
+    [$uploads, $uploadError] = admin_imagenes_normalizar_subidas($_FILES['imagenes'] ?? null);
+    if ($uploadError !== null) {
+        proyectos_imagen_redirigir((int) $projectId, $uploadError, true);
+    }
+    if ($uploads === []) {
+        proyectos_imagen_redirigir((int) $projectId, 'Selecciona al menos una imagen válida.', true);
+    }
+} elseif ($action === 'reemplazar') {
     $validation = admin_imagen_validar_subida($_FILES['imagen'] ?? null);
     if (is_string($validation['error'])) {
         proyectos_imagen_redirigir((int) $projectId, $validation['error'], true);
@@ -48,6 +57,7 @@ if (in_array($action, ['subir', 'reemplazar'], true)) {
 }
 
 $storedPath = null;
+$storedPaths = [];
 $cleanup = null;
 try {
     $pdo->beginTransaction();
@@ -78,6 +88,27 @@ try {
             $pdo->rollBack();
             proyectos_imagen_redirigir((int) $projectId, 'La imagen seleccionada es la misma; no se realizaron cambios.', true);
         }
+    }
+
+    if ($action === 'subir') {
+        $batch = admin_imagenes_asociar_lote(
+            $pdo,
+            $uploads,
+            (int) $user['id'],
+            'proyectos',
+            (int) $projectId,
+            $storedPaths
+        );
+        $pdo->commit();
+
+        if ($batch['added'] === 0) {
+            proyectos_imagen_redirigir((int) $projectId, 'Las imágenes seleccionadas ya estaban asociadas a este proyecto.');
+        }
+
+        proyectos_imagen_redirigir(
+            (int) $projectId,
+            'Se agregaron ' . $batch['added'] . ($batch['added'] === 1 ? ' imagen al proyecto.' : ' imágenes al proyecto.')
+        );
     }
 
     if ($action === 'principal') {
@@ -141,30 +172,6 @@ try {
             default => 'La imagen se retiró del proyecto.',
         };
         proyectos_imagen_redirigir((int) $projectId, $message, !$physicalCleanupSucceeded);
-    }
-
-    $associationCount = 0;
-    if ($action === 'subir') {
-        $statement = $pdo->prepare('SELECT COUNT(*) FROM archivos_proyectos WHERE proyecto_id = :proyecto_id');
-        $statement->execute(['proyecto_id' => $projectId]);
-        $associationCount = (int) $statement->fetchColumn();
-    }
-
-    if ($action === 'subir' && $associationCount > 0) {
-        $statement = $pdo->prepare(
-            'SELECT archivo_id FROM archivos_proyectos WHERE proyecto_id = :proyecto_id '
-            . 'ORDER BY es_principal DESC, orden, archivo_id LIMIT 1 FOR UPDATE'
-        );
-        $statement->execute(['proyecto_id' => $projectId]);
-        $currentPrincipal = $statement->fetch();
-        $statement = $pdo->prepare('UPDATE archivos_proyectos SET es_principal = 0 WHERE proyecto_id = :proyecto_id');
-        $statement->execute(['proyecto_id' => $projectId]);
-        if (is_array($currentPrincipal)) {
-            $statement = $pdo->prepare(
-                'UPDATE archivos_proyectos SET es_principal = 1 WHERE proyecto_id = :proyecto_id AND archivo_id = :archivo_id'
-            );
-            $statement->execute(['proyecto_id' => $projectId, 'archivo_id' => $currentPrincipal['archivo_id']]);
-        }
     }
 
     $statement = $pdo->prepare(
@@ -285,21 +292,7 @@ try {
         proyectos_imagen_redirigir((int) $projectId, $message, !$physicalCleanupSucceeded);
     }
 
-    $statement = $pdo->prepare(
-        'INSERT INTO archivos_proyectos (archivo_id, proyecto_id, es_principal, orden) '
-        . 'VALUES (:archivo_id, :proyecto_id, :es_principal, :orden)'
-    );
-    $statement->execute([
-        'archivo_id' => $fileId,
-        'proyecto_id' => $projectId,
-        'es_principal' => $associationCount === 0 ? 1 : 0,
-        'orden' => $associationCount,
-    ]);
-    $pdo->commit();
-    proyectos_imagen_redirigir(
-        (int) $projectId,
-        $associationCount === 0 ? 'La imagen se subió y quedó como principal.' : 'La imagen se asoció al proyecto.'
-    );
+    throw new RuntimeException('La acción de imagen no está soportada.');
 } catch (Throwable) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
@@ -308,6 +301,12 @@ try {
         proyectos_archivo_finalizar_limpieza($cleanup, true);
     }
     if ($storedPath !== null) {
+        $safeNewPath = proyectos_archivo_nuevo_ruta_segura($storedPath);
+        if ($safeNewPath !== null) {
+            @unlink($safeNewPath);
+        }
+    }
+    foreach ($storedPaths as $storedPath) {
         $safeNewPath = proyectos_archivo_nuevo_ruta_segura($storedPath);
         if ($safeNewPath !== null) {
             @unlink($safeNewPath);

@@ -121,10 +121,10 @@ require dirname(__DIR__) . '/includes/header.php';
         <input type="hidden" name="accion" value="subir">
         <div class="project-upload-controls">
             <label class="project-field" for="imagen-programa">
-                <span>Seleccionar imagen</span>
-                <input type="file" id="imagen-programa" name="imagen" accept="image/jpeg,image/png,image/webp" required>
+                <span>Seleccionar imágenes</span>
+                <input type="file" id="imagen-programa" name="imagenes[]" accept="image/jpeg,image/png,image/webp" multiple required>
             </label>
-            <button class="admin-button admin-button-primary" type="submit">Subir imagen</button>
+            <button class="admin-button admin-button-primary" type="submit">Subir imágenes</button>
         </div>
     </form>
 

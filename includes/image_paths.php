@@ -6,7 +6,7 @@ function archivos_imagen_describir_ruta(mixed $ruta): ?array
 {
     if (
         !is_string($ruta)
-        || preg_match('#\Auploads/(proyectos|programas)/([a-f0-9]{32}\.(?:jpg|png|webp))\z#', $ruta, $matches) !== 1
+        || preg_match('#\Auploads/(proyectos|programas|noticias)/([a-f0-9]{32}\.(?:jpg|png|webp))\z#', $ruta, $matches) !== 1
     ) {
         return null;
     }

@@ -12,6 +12,8 @@ $values = [
     'orden' => '0',
 ];
 $errors = [];
+$imageUploads = [];
+$imageUploadError = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!admin_validar_csrf($_POST['csrf_token'] ?? null)) {
@@ -20,9 +22,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     [$values, $errors] = noticias_validar_datos($_POST);
+    [$imageUploads, $imageUploadError] = noticias_imagenes_validar_subidas($_FILES['imagenes'] ?? null);
 
-    if ($errors === []) {
+    if ($errors === [] && $imageUploadError === null) {
+        $storedPaths = [];
         try {
+            $pdo->beginTransaction();
             $saved = false;
             for ($attempt = 0; $attempt < 5; $attempt++) {
                 $slug = noticias_generar_slug($pdo, $values['titulo']);
@@ -54,9 +59,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('No se pudo reservar un slug único.');
             }
 
+            $newsId = (int) $pdo->lastInsertId();
+            noticias_imagenes_agregar($pdo, $newsId, (int) $user['id'], $imageUploads, $storedPaths);
+            $pdo->commit();
             noticias_redirigir_con_mensaje('La noticia se creó correctamente.');
         } catch (Throwable) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $cleanupSucceeded = noticias_imagenes_limpiar_subidas_revertidas($storedPaths);
             $errors['form'] = 'No se pudo guardar la noticia. Revisa los datos e intenta nuevamente.';
+            if (!$cleanupSucceeded) {
+                $errors['form'] .= ' Una imagen temporal requiere revisión.';
+            }
         }
     }
 }
@@ -64,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $pageTitle = 'Crear noticia';
 $submitLabel = 'Crear noticia';
 $formAction = 'crear.php';
+$allowNewsImageUpload = true;
 require dirname(__DIR__) . '/includes/header.php';
 ?>
 <section aria-labelledby="news-form-title">

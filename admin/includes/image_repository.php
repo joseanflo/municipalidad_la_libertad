@@ -84,6 +84,157 @@ function admin_imagen_validar_subida(mixed $file): array
     ];
 }
 
+function admin_imagenes_normalizar_subidas(mixed $files): array
+{
+    if ($files === null) {
+        return [[], null];
+    }
+
+    if (!is_array($files)) {
+        return [[], 'No se pudo procesar la selección de imágenes.'];
+    }
+
+    foreach (['name', 'tmp_name', 'error', 'size'] as $key) {
+        if (!is_array($files[$key] ?? null)) {
+            return [[], 'No se pudo procesar la selección de imágenes.'];
+        }
+    }
+
+    $uploads = [];
+    $seenHashes = [];
+    foreach (array_keys($files['name']) as $index) {
+        $file = [];
+        foreach (['name', 'tmp_name', 'error', 'size'] as $key) {
+            if (!array_key_exists($index, $files[$key])) {
+                return [[], 'No se pudo procesar la selección de imágenes.'];
+            }
+            $file[$key] = $files[$key][$index];
+        }
+
+        $uploadError = filter_var($file['error'], FILTER_VALIDATE_INT);
+        if ($uploadError === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
+
+        $validation = admin_imagen_validar_subida($file);
+        if (is_string($validation['error'])) {
+            return [[], $validation['error']];
+        }
+
+        $upload = $validation['upload'];
+        if (isset($seenHashes[$upload['hash']])) {
+            continue;
+        }
+        $seenHashes[$upload['hash']] = true;
+        $uploads[] = $upload;
+    }
+
+    return [$uploads, null];
+}
+
+function admin_imagenes_asociar_lote(
+    PDO $pdo,
+    array $uploads,
+    int $userId,
+    string $module,
+    int $ownerId,
+    array &$storedPaths
+): array {
+    $relation = match ($module) {
+        'proyectos' => ['table' => 'archivos_proyectos', 'owner_column' => 'proyecto_id'],
+        'programas' => ['table' => 'archivos_programas', 'owner_column' => 'programa_id'],
+        default => throw new InvalidArgumentException('El módulo de asociación no está permitido.'),
+    };
+    $table = $relation['table'];
+    $ownerColumn = $relation['owner_column'];
+
+    $statement = $pdo->prepare(
+        "SELECT archivo_id, es_principal, orden FROM {$table} WHERE {$ownerColumn} = :owner_id "
+        . 'ORDER BY es_principal DESC, orden, archivo_id FOR UPDATE'
+    );
+    $statement->execute(['owner_id' => $ownerId]);
+    $associations = $statement->fetchAll();
+
+    $associatedFileIds = [];
+    $principalFileId = null;
+    $nextOrder = 0;
+    foreach ($associations as $association) {
+        $fileId = (int) $association['archivo_id'];
+        $associatedFileIds[$fileId] = true;
+        $nextOrder = max($nextOrder, (int) $association['orden'] + 1);
+        if ($principalFileId === null && (int) $association['es_principal'] === 1) {
+            $principalFileId = $fileId;
+        }
+    }
+
+    if ($associations !== []) {
+        $principalFileId ??= (int) $associations[0]['archivo_id'];
+        $statement = $pdo->prepare(
+            "UPDATE {$table} SET es_principal = 0 WHERE {$ownerColumn} = :owner_id"
+        );
+        $statement->execute(['owner_id' => $ownerId]);
+        $statement = $pdo->prepare(
+            "UPDATE {$table} SET es_principal = 1 WHERE {$ownerColumn} = :owner_id AND archivo_id = :archivo_id"
+        );
+        $statement->execute(['owner_id' => $ownerId, 'archivo_id' => $principalFileId]);
+        if ($statement->rowCount() !== 1) {
+            throw new RuntimeException('No se pudo conservar la imagen principal.');
+        }
+    }
+
+    $addedCount = 0;
+    $alreadyAssociatedCount = 0;
+    foreach ($uploads as $upload) {
+        $statement = $pdo->prepare(
+            'SELECT id, ruta, nombre_almacenado, mime_type FROM archivos '
+            . 'WHERE hash_archivo = :hash FOR UPDATE'
+        );
+        $statement->execute(['hash' => $upload['hash']]);
+        $existingFile = $statement->fetch();
+
+        if (is_array($existingFile)) {
+            $managedPath = admin_archivos_imagen_ruta_segura($existingFile);
+            if (
+                $existingFile['mime_type'] !== $upload['mime']
+                || $managedPath === null
+                || !is_file($managedPath)
+                || is_link($managedPath)
+            ) {
+                throw new RuntimeException('No se pudo reutilizar el archivo existente con seguridad.');
+            }
+            $fileId = (int) $existingFile['id'];
+        } else {
+            $stored = admin_archivos_almacenar_nuevo($pdo, $upload, $userId, $module);
+            $storedPaths[] = $stored['path'];
+            $fileId = $stored['id'];
+        }
+
+        if (isset($associatedFileIds[$fileId])) {
+            $alreadyAssociatedCount++;
+            continue;
+        }
+
+        $isPrincipal = $principalFileId === null ? 1 : 0;
+        $statement = $pdo->prepare(
+            "INSERT INTO {$table} (archivo_id, {$ownerColumn}, es_principal, orden) "
+            . 'VALUES (:archivo_id, :owner_id, :es_principal, :orden)'
+        );
+        $statement->execute([
+            'archivo_id' => $fileId,
+            'owner_id' => $ownerId,
+            'es_principal' => $isPrincipal,
+            'orden' => $nextOrder,
+        ]);
+
+        $associatedFileIds[$fileId] = true;
+        $principalFileId ??= $fileId;
+        $nextOrder++;
+        $addedCount++;
+    }
+
+    return ['added' => $addedCount, 'already_associated' => $alreadyAssociatedCount];
+}
+
 function admin_archivos_imagen_describir_ruta(mixed $ruta): ?array
 {
     return archivos_imagen_describir_ruta($ruta);
@@ -183,7 +334,7 @@ function admin_archivos_finalizar_limpieza(array $cleanup, bool $restore = false
     $module = basename(dirname($originalPath));
     $expectedName = basename($originalPath);
     $temporaryName = basename($temporaryPath);
-    if (!in_array($module, ['proyectos', 'programas'], true)) {
+    if (!in_array($module, ['proyectos', 'programas', 'noticias'], true)) {
         return false;
     }
 
@@ -241,7 +392,7 @@ function admin_archivos_nueva_ruta_segura(string $path): ?string
         return null;
     }
 
-    foreach (['proyectos', 'programas'] as $module) {
+    foreach (['proyectos', 'programas', 'noticias'] as $module) {
         $managedDirectory = $uploadsDirectory . DIRECTORY_SEPARATOR . $module;
         $realManagedDirectory = realpath($managedDirectory);
         if (
@@ -269,7 +420,7 @@ function admin_archivos_nueva_ruta_segura(string $path): ?string
 
 function admin_archivos_almacenar_nuevo(PDO $pdo, array $upload, int $userId, string $module): array
 {
-    if (!in_array($module, ['proyectos', 'programas'], true)) {
+    if (!in_array($module, ['proyectos', 'programas', 'noticias'], true)) {
         throw new InvalidArgumentException('El módulo de almacenamiento no está permitido.');
     }
 
@@ -323,7 +474,11 @@ function admin_archivos_almacenar_nuevo(PDO $pdo, array $upload, int $userId, st
             'mime_type' => $upload['mime'],
             'tamano_bytes' => $upload['size'],
             'hash_archivo' => $upload['hash'],
-            'categoria' => $module === 'proyectos' ? 'proyecto' : 'programa',
+            'categoria' => match ($module) {
+                'proyectos' => 'proyecto',
+                'programas' => 'programa',
+                'noticias' => 'noticia',
+            },
         ]);
     } catch (Throwable $exception) {
         $safePath = admin_archivos_nueva_ruta_segura($storedPath);

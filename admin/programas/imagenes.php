@@ -38,8 +38,17 @@ if (in_array($action, ['reemplazar', 'principal', 'eliminar'], true)) {
     }
 }
 
+$uploads = [];
 $upload = null;
-if (in_array($action, ['subir', 'reemplazar'], true)) {
+if ($action === 'subir') {
+    [$uploads, $uploadError] = admin_imagenes_normalizar_subidas($_FILES['imagenes'] ?? null);
+    if ($uploadError !== null) {
+        programas_imagen_redirigir((int) $programId, $uploadError, true);
+    }
+    if ($uploads === []) {
+        programas_imagen_redirigir((int) $programId, 'Selecciona al menos una imagen válida.', true);
+    }
+} elseif ($action === 'reemplazar') {
     $validation = admin_imagen_validar_subida($_FILES['imagen'] ?? null);
     if (is_string($validation['error'])) {
         programas_imagen_redirigir((int) $programId, $validation['error'], true);
@@ -48,6 +57,7 @@ if (in_array($action, ['subir', 'reemplazar'], true)) {
 }
 
 $storedPath = null;
+$storedPaths = [];
 $cleanup = null;
 try {
     $pdo->beginTransaction();
@@ -78,6 +88,27 @@ try {
             $pdo->rollBack();
             programas_imagen_redirigir((int) $programId, 'La imagen seleccionada es la misma; no se realizaron cambios.', true);
         }
+    }
+
+    if ($action === 'subir') {
+        $batch = admin_imagenes_asociar_lote(
+            $pdo,
+            $uploads,
+            (int) $user['id'],
+            'programas',
+            (int) $programId,
+            $storedPaths
+        );
+        $pdo->commit();
+
+        if ($batch['added'] === 0) {
+            programas_imagen_redirigir((int) $programId, 'Las imágenes seleccionadas ya estaban asociadas a este programa.');
+        }
+
+        programas_imagen_redirigir(
+            (int) $programId,
+            'Se agregaron ' . $batch['added'] . ($batch['added'] === 1 ? ' imagen al programa.' : ' imágenes al programa.')
+        );
     }
 
     if ($action === 'principal') {
@@ -143,30 +174,6 @@ try {
             default => 'La imagen se retiró del programa.',
         };
         programas_imagen_redirigir((int) $programId, $message, !$physicalCleanupSucceeded);
-    }
-
-    $associationCount = 0;
-    if ($action === 'subir') {
-        $statement = $pdo->prepare('SELECT COUNT(*) FROM archivos_programas WHERE programa_id = :programa_id');
-        $statement->execute(['programa_id' => $programId]);
-        $associationCount = (int) $statement->fetchColumn();
-    }
-
-    if ($action === 'subir' && $associationCount > 0) {
-        $statement = $pdo->prepare(
-            'SELECT archivo_id FROM archivos_programas WHERE programa_id = :programa_id '
-            . 'ORDER BY es_principal DESC, orden, archivo_id LIMIT 1 FOR UPDATE'
-        );
-        $statement->execute(['programa_id' => $programId]);
-        $currentPrincipal = $statement->fetch();
-        $statement = $pdo->prepare('UPDATE archivos_programas SET es_principal = 0 WHERE programa_id = :programa_id');
-        $statement->execute(['programa_id' => $programId]);
-        if (is_array($currentPrincipal)) {
-            $statement = $pdo->prepare(
-                'UPDATE archivos_programas SET es_principal = 1 WHERE programa_id = :programa_id AND archivo_id = :archivo_id'
-            );
-            $statement->execute(['programa_id' => $programId, 'archivo_id' => $currentPrincipal['archivo_id']]);
-        }
     }
 
     $statement = $pdo->prepare(
@@ -287,21 +294,7 @@ try {
         programas_imagen_redirigir((int) $programId, $message, !$physicalCleanupSucceeded);
     }
 
-    $statement = $pdo->prepare(
-        'INSERT INTO archivos_programas (archivo_id, programa_id, es_principal, orden) '
-        . 'VALUES (:archivo_id, :programa_id, :es_principal, :orden)'
-    );
-    $statement->execute([
-        'archivo_id' => $fileId,
-        'programa_id' => $programId,
-        'es_principal' => $associationCount === 0 ? 1 : 0,
-        'orden' => $associationCount,
-    ]);
-    $pdo->commit();
-    programas_imagen_redirigir(
-        (int) $programId,
-        $associationCount === 0 ? 'La imagen se subió y quedó como principal.' : 'La imagen se asoció al programa.'
-    );
+    throw new RuntimeException('La acción de imagen no está soportada.');
 } catch (Throwable) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
@@ -310,6 +303,12 @@ try {
         admin_archivos_finalizar_limpieza($cleanup, true);
     }
     if ($storedPath !== null) {
+        $safeNewPath = admin_archivos_nueva_ruta_segura($storedPath);
+        if ($safeNewPath !== null) {
+            @unlink($safeNewPath);
+        }
+    }
+    foreach ($storedPaths as $storedPath) {
         $safeNewPath = admin_archivos_nueva_ruta_segura($storedPath);
         if ($safeNewPath !== null) {
             @unlink($safeNewPath);

@@ -4,6 +4,55 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/common.php';
 
+if (
+    $_SERVER['REQUEST_METHOD'] === 'POST'
+    && ($_POST['accion'] ?? null) === 'eliminar'
+) {
+    if (($user['rol'] ?? null) !== 'Administrador') {
+        http_response_code(403);
+        exit('No tienes permisos para eliminar publicaciones de Facebook.');
+    }
+
+    if (!admin_validar_csrf($_POST['csrf_token'] ?? null)) {
+        http_response_code(400);
+        exit('Solicitud no válida.');
+    }
+
+    $publicationId = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+    if ($publicationId === false || $publicationId < 1) {
+        http_response_code(400);
+        exit('Solicitud no válida.');
+    }
+
+    try {
+        $pdo->beginTransaction();
+        $statement = $pdo->prepare(
+            'SELECT id FROM publicaciones_facebook WHERE id = :id FOR UPDATE'
+        );
+        $statement->execute(['id' => $publicationId]);
+        if ($statement->fetch() === false) {
+            $pdo->rollBack();
+            publicaciones_facebook_redirigir_con_mensaje('No se encontró la publicación solicitada.');
+        }
+
+        $statement = $pdo->prepare('DELETE FROM publicaciones_facebook WHERE id = :id');
+        $statement->execute(['id' => $publicationId]);
+        if ($statement->rowCount() !== 1) {
+            throw new RuntimeException('No se pudo eliminar la publicación.');
+        }
+
+        $pdo->commit();
+        publicaciones_facebook_redirigir_con_mensaje('La publicación de Facebook fue eliminada del portal.');
+    } catch (Throwable) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        publicaciones_facebook_redirigir_con_mensaje(
+            'No se pudo eliminar la publicación de Facebook. La operación fue revertida.'
+        );
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (
         ($_POST['accion'] ?? null) !== 'cambiar_visibilidad'
@@ -156,6 +205,16 @@ require dirname(__DIR__) . '/includes/header.php';
                                         <button class="admin-button" type="submit"><?= $visible ? 'Ocultar' : 'Hacer visible' ?></button>
                                     </form>
                                 </div>
+                                <?php if (($user['rol'] ?? null) === 'Administrador'): ?>
+                                    <div class="project-actions project-delete-actions">
+                                        <form method="post" action="index.php" onsubmit="return window.confirm('¿Eliminar esta publicación del portal? Esta acción no se puede deshacer.');">
+                                            <input type="hidden" name="csrf_token" value="<?= admin_escapar(admin_token_csrf()) ?>">
+                                            <input type="hidden" name="accion" value="eliminar">
+                                            <input type="hidden" name="id" value="<?= $publicationId ?>">
+                                            <button class="admin-button project-image-delete" type="submit">Eliminar</button>
+                                        </form>
+                                    </div>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

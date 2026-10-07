@@ -19,3 +19,6 @@ desktop.ini
 /uploads/programas/*
 !/uploads/programas/.htaccess
 !/uploads/programas/index.html
+/uploads/noticias/*
+!/uploads/noticias/.htaccess
+!/uploads/noticias/index.html
