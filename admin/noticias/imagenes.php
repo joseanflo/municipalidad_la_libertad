@@ -24,6 +24,11 @@ if ($newsId === false || $newsId < 1 || !in_array($action, ['subir', 'reemplazar
     exit('Solicitud no válida.');
 }
 
+if ($action === 'eliminar' && ($user['rol'] ?? null) !== 'Administrador') {
+    http_response_code(403);
+    exit('No tienes permisos para retirar imágenes.');
+}
+
 $imageId = null;
 if (in_array($action, ['reemplazar', 'principal', 'eliminar'], true)) {
     $imageId = filter_var($_POST['archivo_id'] ?? null, FILTER_VALIDATE_INT);
@@ -145,8 +150,7 @@ try {
             $statement->execute(['noticia_id' => $newsId, 'archivo_id' => $targetFileId]);
             $targetAssociation = $statement->fetch();
         } else {
-            $stored = admin_archivos_almacenar_nuevo($pdo, $replacementUpload, (int) $user['id'], 'noticias');
-            $storedPaths[] = $stored['path'];
+            $stored = admin_archivos_almacenar_nuevo($pdo, $replacementUpload, (int) $user['id'], 'noticias', $storedPaths);
             $targetFileId = $stored['id'];
         }
 
@@ -199,7 +203,7 @@ try {
             }
         }
 
-        $cleanup = admin_archivos_preparar_limpieza($pdo, (int) $imageId);
+        $cleanup = admin_archivos_preparar_limpieza($pdo, (int) $imageId, $cleanup);
         $pdo->commit();
     } else {
     $statement = $pdo->prepare(
@@ -244,29 +248,14 @@ try {
         }
     }
 
-    $cleanup = admin_archivos_preparar_limpieza($pdo, (int) $imageId);
+    $cleanup = admin_archivos_preparar_limpieza($pdo, (int) $imageId, $cleanup);
     $pdo->commit();
     }
 } catch (Throwable) {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
-
-    $restoreFailed = false;
-    if (is_array($cleanup)) {
-        try {
-            $restoreFailed = !admin_archivos_finalizar_limpieza($cleanup, true);
-        } catch (Throwable) {
-            $restoreFailed = true;
-        }
-    }
-    if (!noticias_imagenes_limpiar_subidas_revertidas($storedPaths)) {
-        $restoreFailed = true;
-    }
-
-    $message = 'No se pudo completar la operación de imagen. La noticia no fue modificada.';
-    if ($restoreFailed) {
-        $message .= ' Un archivo temporal requiere revisión.';
+    $recoverySucceeded = admin_archivos_recuperar_operacion($pdo, $cleanup, $storedPaths);
+    $message = 'No se pudo completar la operación de imagen.';
+    if (!$recoverySucceeded) {
+        $message .= ' No se pudo confirmar la recuperación o limpieza física. Un archivo requiere revisión.';
     }
     noticias_imagen_redirigir_error((int) $newsId, $message);
 }

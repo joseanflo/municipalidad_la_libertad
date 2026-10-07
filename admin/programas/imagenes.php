@@ -29,6 +29,11 @@ if ($programId === false || $programId < 1 || !in_array($action, ['subir', 'reem
     exit('Solicitud no válida.');
 }
 
+if ($action === 'eliminar' && ($user['rol'] ?? null) !== 'Administrador') {
+    http_response_code(403);
+    exit('No tienes permisos para retirar imágenes.');
+}
+
 $imageId = null;
 if (in_array($action, ['reemplazar', 'principal', 'eliminar'], true)) {
     $imageId = filter_var($_POST['archivo_id'] ?? null, FILTER_VALIDATE_INT);
@@ -56,7 +61,6 @@ if ($action === 'subir') {
     $upload = $validation['upload'];
 }
 
-$storedPath = null;
 $storedPaths = [];
 $cleanup = null;
 try {
@@ -162,7 +166,7 @@ try {
             $statement->execute(['programa_id' => $programId, 'archivo_id' => $nextImage['archivo_id']]);
         }
 
-        $cleanup = admin_archivos_preparar_limpieza($pdo, (int) $imageId);
+        $cleanup = admin_archivos_preparar_limpieza($pdo, (int) $imageId, $cleanup);
         $pdo->commit();
         $physicalCleanupSucceeded = admin_archivos_finalizar_limpieza($cleanup);
         $message = match ($cleanup['estado']) {
@@ -207,8 +211,7 @@ try {
             programas_imagen_redirigir((int) $programId, 'Esta imagen ya está asociada a este programa.', true);
         }
     } else {
-        $stored = admin_archivos_almacenar_nuevo($pdo, $upload, (int) $user['id'], 'programas');
-        $storedPath = $stored['path'];
+        $stored = admin_archivos_almacenar_nuevo($pdo, $upload, (int) $user['id'], 'programas', $storedPaths);
         $fileId = $stored['id'];
     }
 
@@ -278,7 +281,7 @@ try {
             $statement->execute(['programa_id' => $programId, 'archivo_id' => $principal['archivo_id']]);
         }
 
-        $cleanup = admin_archivos_preparar_limpieza($pdo, (int) $imageId);
+        $cleanup = admin_archivos_preparar_limpieza($pdo, (int) $imageId, $cleanup);
         $pdo->commit();
         $physicalCleanupSucceeded = admin_archivos_finalizar_limpieza($cleanup);
         $message = 'La imagen se reemplazó correctamente.';
@@ -296,23 +299,10 @@ try {
 
     throw new RuntimeException('La acción de imagen no está soportada.');
 } catch (Throwable) {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
+    $recoverySucceeded = admin_archivos_recuperar_operacion($pdo, $cleanup, $storedPaths);
+    $message = 'No se pudo completar la operación de imagen.';
+    if (!$recoverySucceeded) {
+        $message .= ' No se pudo confirmar la recuperación o limpieza física. Un archivo requiere revisión.';
     }
-    if (is_array($cleanup)) {
-        admin_archivos_finalizar_limpieza($cleanup, true);
-    }
-    if ($storedPath !== null) {
-        $safeNewPath = admin_archivos_nueva_ruta_segura($storedPath);
-        if ($safeNewPath !== null) {
-            @unlink($safeNewPath);
-        }
-    }
-    foreach ($storedPaths as $storedPath) {
-        $safeNewPath = admin_archivos_nueva_ruta_segura($storedPath);
-        if ($safeNewPath !== null) {
-            @unlink($safeNewPath);
-        }
-    }
-    programas_imagen_redirigir((int) $programId, 'No se pudo completar la operación de imagen.', true);
+    programas_imagen_redirigir((int) $programId, $message, true);
 }

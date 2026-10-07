@@ -15,7 +15,9 @@ function noticias_publicas_extracto(mixed $summary, mixed $content, int $maxLeng
 	$text = is_string($summary) && trim($summary) !== ''
 		? trim($summary)
 		: (is_string($content) ? trim($content) : '');
-	$text = preg_replace('/\s+/u', ' ', $text) ?? $text;
+	$text = preg_replace('/<\s*(?:br\b[^>]*|\/(?:p|div|li|h[1-6]))\s*>/i', ' ', $text) ?? $text;
+	$text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+	$text = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
 	$length = function_exists('mb_strlen') ? mb_strlen($text, 'UTF-8') : strlen($text);
 	if ($length <= $maxLength) {
 		return $text;
@@ -97,7 +99,7 @@ try {
 					'SELECT a.id, a.nombre_original, a.ruta, a.nombre_almacenado, a.texto_alternativo, '
 					. 'a.mime_type, a.tamano_bytes, an.es_principal, an.orden '
 					. 'FROM archivos_noticias an INNER JOIN archivos a ON a.id = an.archivo_id '
-					. 'WHERE an.noticia_id = :noticia_id ORDER BY an.es_principal DESC, an.orden, an.archivo_id'
+					. 'WHERE an.noticia_id = :noticia_id ORDER BY an.orden, an.archivo_id'
 				);
 				$statement->execute(['noticia_id' => (int) $newsDetail['id']]);
 				$newsDetailImages = $statement->fetchAll();
@@ -235,13 +237,13 @@ require_once __DIR__ . '/../includes/header.php';
 					}
 					$publicationDate = noticias_publicas_fecha($newsDetail['fecha_publicacion'] ?? null);
 					?>
+					<?php if ($publicationDate instanceof DateTimeImmutable): ?>
+						<p class="news-detail-date"><time datetime="<?= noticias_publicas_escapar($publicationDate->format(DateTimeInterface::ATOM)) ?>"><?= noticias_publicas_escapar($publicationDate->format('d/m/Y H:i')) ?></time></p>
+					<?php endif; ?>
 					<?php if ($mainImage !== null): ?>
 						<figure class="news-detail-main-image">
 							<img src="<?= noticias_publicas_escapar((string) $mainImage['url']) ?>" alt="<?= noticias_publicas_escapar(trim((string) ($mainImage['texto_alternativo'] ?? '')) ?: (string) $newsDetail['titulo']) ?>">
 						</figure>
-					<?php endif; ?>
-					<?php if ($publicationDate instanceof DateTimeImmutable): ?>
-						<p class="news-detail-date"><time datetime="<?= noticias_publicas_escapar($publicationDate->format(DateTimeInterface::ATOM)) ?>"><?= noticias_publicas_escapar($publicationDate->format('d/m/Y H:i')) ?></time></p>
 					<?php endif; ?>
 					<article class="news-detail-copy">
 						<h2 id="news-content-title">Información de la noticia</h2>
@@ -249,10 +251,10 @@ require_once __DIR__ . '/../includes/header.php';
 					</article>
 					<?php if ($galleryImages !== []): ?>
 						<section class="news-detail-gallery" aria-labelledby="news-gallery-title">
-							<div class="section-heading"><p class="section-label">Galería</p><h2 id="news-gallery-title">Imágenes de la noticia</h2></div>
+							<h2 id="news-gallery-title">Imágenes de la noticia</h2>
 							<div class="news-gallery-grid">
 								<?php foreach ($galleryImages as $image): ?>
-									<img src="<?= noticias_publicas_escapar((string) $image['url']) ?>" alt="<?= noticias_publicas_escapar(trim((string) ($image['texto_alternativo'] ?? '')) ?: (string) $newsDetail['titulo']) ?>" loading="lazy">
+									<figure class="news-gallery-item"><img src="<?= noticias_publicas_escapar((string) $image['url']) ?>" alt="<?= noticias_publicas_escapar(trim((string) ($image['texto_alternativo'] ?? '')) ?: (string) $newsDetail['titulo']) ?>" loading="lazy"></figure>
 								<?php endforeach; ?>
 							</div>
 						</section>
@@ -304,8 +306,8 @@ require_once __DIR__ . '/../includes/header.php';
 										<?php endif; ?>
 										<div class="news-card-copy">
 											<p class="section-label">Noticias municipales</p>
-											<h3><a href="noticias.php?slug=<?= rawurlencode((string) $item['slug']) ?>"><?= noticias_publicas_escapar((string) $item['titulo']) ?></a></h3>
 											<?php if ($date instanceof DateTimeImmutable): ?><time class="news-card-date" datetime="<?= noticias_publicas_escapar($date->format(DateTimeInterface::ATOM)) ?>"><?= noticias_publicas_escapar($date->format('d/m/Y')) ?></time><?php endif; ?>
+											<h3><a href="noticias.php?slug=<?= rawurlencode((string) $item['slug']) ?>"><?= noticias_publicas_escapar((string) $item['titulo']) ?></a></h3>
 											<?php if ($excerpt !== ''): ?><p class="news-card-summary"><?= noticias_publicas_escapar($excerpt) ?></p><?php endif; ?>
 											<a class="news-card-link" href="noticias.php?slug=<?= rawurlencode((string) $item['slug']) ?>">Leer noticia <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
 										</div>
@@ -346,4 +348,3 @@ require_once __DIR__ . '/../includes/header.php';
 </main>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
-*** End Patch

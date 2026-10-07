@@ -110,8 +110,7 @@ function noticias_imagenes_agregar(PDO $pdo, int $newsId, int $userId, array $up
             }
             $fileId = (int) $existingFile['id'];
         } else {
-            $stored = admin_archivos_almacenar_nuevo($pdo, $upload, $userId, 'noticias');
-            $storedPaths[] = $stored['path'];
+            $stored = admin_archivos_almacenar_nuevo($pdo, $upload, $userId, 'noticias', $storedPaths);
             $fileId = $stored['id'];
         }
 
@@ -138,24 +137,6 @@ function noticias_imagenes_agregar(PDO $pdo, int $newsId, int $userId, array $up
     }
 
     return $addedCount;
-}
-
-function noticias_imagenes_limpiar_subidas_revertidas(array $storedPaths): bool
-{
-    $cleanupSucceeded = true;
-    foreach ($storedPaths as $storedPath) {
-        if (!is_string($storedPath)) {
-            $cleanupSucceeded = false;
-            continue;
-        }
-
-        $safePath = admin_archivos_nueva_ruta_segura($storedPath);
-        if ($safePath === null || !@unlink($safePath)) {
-            $cleanupSucceeded = false;
-        }
-    }
-
-    return $cleanupSucceeded;
 }
 
 function noticias_longitud(string $value): int

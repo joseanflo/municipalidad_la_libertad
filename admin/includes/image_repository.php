@@ -204,8 +204,7 @@ function admin_imagenes_asociar_lote(
             }
             $fileId = (int) $existingFile['id'];
         } else {
-            $stored = admin_archivos_almacenar_nuevo($pdo, $upload, $userId, $module);
-            $storedPaths[] = $stored['path'];
+            $stored = admin_archivos_almacenar_nuevo($pdo, $upload, $userId, $module, $storedPaths);
             $fileId = $stored['id'];
         }
 
@@ -263,7 +262,7 @@ function admin_archivos_tiene_referencias(PDO $pdo, int $fileId): bool
     return false;
 }
 
-function admin_archivos_preparar_limpieza(PDO $pdo, int $fileId): array
+function admin_archivos_preparar_limpieza(PDO $pdo, int $fileId, ?array &$pendingCleanup = null): array
 {
     $statement = $pdo->prepare(
         'SELECT id, ruta, nombre_almacenado FROM archivos WHERE id = :id FOR UPDATE'
@@ -298,6 +297,12 @@ function admin_archivos_preparar_limpieza(PDO $pdo, int $fileId): array
         }
     }
 
+    $pendingCleanup = [
+        'estado' => 'eliminado',
+        'ruta_temporal' => $stagedPath,
+        'ruta_original' => $stagedPath === null ? null : $path,
+    ];
+
     try {
         $statement = $pdo->prepare('DELETE FROM archivos WHERE id = :id');
         $statement->execute(['id' => $fileId]);
@@ -308,6 +313,7 @@ function admin_archivos_preparar_limpieza(PDO $pdo, int $fileId): array
         if ($stagedPath !== null && !@rename($stagedPath, $path)) {
             throw new RuntimeException('No se pudo restaurar el archivo después de un error.', 0, $exception);
         }
+        $pendingCleanup = null;
         throw $exception;
     }
 
@@ -418,7 +424,62 @@ function admin_archivos_nueva_ruta_segura(string $path): ?string
     return null;
 }
 
-function admin_archivos_almacenar_nuevo(PDO $pdo, array $upload, int $userId, string $module): array
+function admin_archivos_recuperar_operacion(PDO $pdo, ?array $cleanup, array $storedPaths): bool
+{
+    try {
+        if ($pdo->inTransaction() && !$pdo->rollBack()) {
+            return false;
+        }
+    } catch (Throwable) {
+        // Si no se confirmó el rollback, conservar todos los archivos físicos.
+        return false;
+    }
+
+    $succeeded = true;
+    if (is_array($cleanup) && is_string($cleanup['ruta_original'] ?? null)) {
+        try {
+            $originalPath = $cleanup['ruta_original'];
+            $statement = $pdo->prepare('SELECT ruta, nombre_almacenado FROM archivos WHERE nombre_almacenado = :nombre');
+            $statement->execute(['nombre' => basename($originalPath)]);
+            $file = $statement->fetch();
+            // Restaurar únicamente si el registro volvió a existir tras el rollback.
+            if (!is_array($file)
+                || admin_archivos_imagen_ruta_segura($file) !== $originalPath
+                || !admin_archivos_finalizar_limpieza($cleanup, true)) {
+                $succeeded = false;
+            }
+        } catch (Throwable) {
+            $succeeded = false;
+        }
+    }
+
+    foreach (array_unique($storedPaths) as $storedPath) {
+        try {
+            if (!is_string($storedPath)) {
+                $succeeded = false;
+                continue;
+            }
+            $safePath = admin_archivos_nueva_ruta_segura($storedPath);
+            if ($safePath === null) {
+                $succeeded = false;
+                continue;
+            }
+            $relativePath = 'uploads/' . basename(dirname($safePath)) . '/' . basename($safePath);
+            $statement = $pdo->prepare('SELECT id FROM archivos WHERE ruta = :ruta OR nombre_almacenado = :nombre LIMIT 1');
+            $statement->execute(['ruta' => $relativePath, 'nombre' => basename($safePath)]);
+            // Conservar cualquier archivo registrado, compartido o de un commit confirmado.
+            if ($statement->fetch() !== false || !@unlink($safePath)) {
+                $succeeded = false;
+            }
+        } catch (Throwable) {
+            $succeeded = false;
+        }
+    }
+
+    return $succeeded;
+}
+
+function admin_archivos_almacenar_nuevo(PDO $pdo, array $upload, int $userId, string $module, array &$storedPaths): array
 {
     if (!in_array($module, ['proyectos', 'programas', 'noticias'], true)) {
         throw new InvalidArgumentException('El módulo de almacenamiento no está permitido.');
@@ -453,40 +514,33 @@ function admin_archivos_almacenar_nuevo(PDO $pdo, array $upload, int $userId, st
         throw new RuntimeException('No se pudo reservar un nombre para la imagen.');
     }
     fclose($reservation);
+    // Registrar la ruta antes de mover o insertar, incluso si esas operaciones fallan.
+    $storedPaths[] = $storedPath;
 
     if (!@move_uploaded_file($upload['tmp_name'], $storedPath)) {
-        @unlink($storedPath);
         throw new RuntimeException('No se pudo almacenar la imagen.');
     }
 
-    try {
-        $relativePath = 'uploads/' . $module . '/' . $storedName;
-        $statement = $pdo->prepare(
-            'INSERT INTO archivos '
-            . '(usuario_id, nombre_original, nombre_almacenado, ruta, mime_type, tamano_bytes, hash_archivo, categoria) '
-            . 'VALUES (:usuario_id, :nombre_original, :nombre_almacenado, :ruta, :mime_type, :tamano_bytes, :hash_archivo, :categoria)'
-        );
-        $statement->execute([
-            'usuario_id' => $userId,
-            'nombre_original' => $upload['original_name'],
-            'nombre_almacenado' => $storedName,
-            'ruta' => $relativePath,
-            'mime_type' => $upload['mime'],
-            'tamano_bytes' => $upload['size'],
-            'hash_archivo' => $upload['hash'],
-            'categoria' => match ($module) {
-                'proyectos' => 'proyecto',
-                'programas' => 'programa',
-                'noticias' => 'noticia',
-            },
-        ]);
-    } catch (Throwable $exception) {
-        $safePath = admin_archivos_nueva_ruta_segura($storedPath);
-        if ($safePath !== null) {
-            @unlink($safePath);
-        }
-        throw $exception;
-    }
+    $relativePath = 'uploads/' . $module . '/' . $storedName;
+    $statement = $pdo->prepare(
+        'INSERT INTO archivos '
+        . '(usuario_id, nombre_original, nombre_almacenado, ruta, mime_type, tamano_bytes, hash_archivo, categoria) '
+        . 'VALUES (:usuario_id, :nombre_original, :nombre_almacenado, :ruta, :mime_type, :tamano_bytes, :hash_archivo, :categoria)'
+    );
+    $statement->execute([
+        'usuario_id' => $userId,
+        'nombre_original' => $upload['original_name'],
+        'nombre_almacenado' => $storedName,
+        'ruta' => $relativePath,
+        'mime_type' => $upload['mime'],
+        'tamano_bytes' => $upload['size'],
+        'hash_archivo' => $upload['hash'],
+        'categoria' => match ($module) {
+            'proyectos' => 'proyecto',
+            'programas' => 'programa',
+            'noticias' => 'noticia',
+        },
+    ]);
 
     return ['id' => (int) $pdo->lastInsertId(), 'path' => $storedPath];
 }

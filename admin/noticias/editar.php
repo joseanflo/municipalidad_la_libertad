@@ -192,13 +192,15 @@ require dirname(__DIR__) . '/includes/header.php';
                                     <button class="admin-button" type="submit">Establecer como principal</button>
                                 </form>
                             <?php endif; ?>
-                            <form method="post" action="imagenes.php" onsubmit="return window.confirm('¿Retirar esta imagen de la noticia?');">
-                                <input type="hidden" name="csrf_token" value="<?= admin_escapar(admin_token_csrf()) ?>">
-                                <input type="hidden" name="noticia_id" value="<?= (int) $news['id'] ?>">
-                                <input type="hidden" name="archivo_id" value="<?= $imageId ?>">
-                                <input type="hidden" name="accion" value="eliminar">
-                                <button class="admin-button project-image-delete" type="submit">Eliminar</button>
-                            </form>
+                            <?php if (($user['rol'] ?? null) === 'Administrador'): ?>
+                                <form method="post" action="imagenes.php" onsubmit="return window.confirm('¿Retirar esta imagen de la noticia?');">
+                                    <input type="hidden" name="csrf_token" value="<?= admin_escapar(admin_token_csrf()) ?>">
+                                    <input type="hidden" name="noticia_id" value="<?= (int) $news['id'] ?>">
+                                    <input type="hidden" name="archivo_id" value="<?= $imageId ?>">
+                                    <input type="hidden" name="accion" value="eliminar">
+                                    <button class="admin-button project-image-delete" type="submit">Eliminar</button>
+                                </form>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </article>

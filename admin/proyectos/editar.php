@@ -167,13 +167,15 @@ require dirname(__DIR__) . '/includes/header.php';
                         </form>
                         <div class="project-image-button-row">
                             <button class="admin-button" type="submit" form="form-reemplazar-imagen-<?= (int) $image['id'] ?>">Reemplazar imagen</button>
-                            <form method="post" action="imagenes.php" onsubmit="return window.confirm('¿Desea retirar esta imagen del proyecto?');">
-                                <input type="hidden" name="csrf_token" value="<?= admin_escapar(admin_token_csrf()) ?>">
-                                <input type="hidden" name="proyecto_id" value="<?= (int) $project['id'] ?>">
-                                <input type="hidden" name="archivo_id" value="<?= (int) $image['id'] ?>">
-                                <input type="hidden" name="accion" value="eliminar">
-                                <button class="admin-button project-image-delete" type="submit">Eliminar</button>
-                            </form>
+                            <?php if (($user['rol'] ?? null) === 'Administrador'): ?>
+                                <form method="post" action="imagenes.php" onsubmit="return window.confirm('¿Desea retirar esta imagen del proyecto?');">
+                                    <input type="hidden" name="csrf_token" value="<?= admin_escapar(admin_token_csrf()) ?>">
+                                    <input type="hidden" name="proyecto_id" value="<?= (int) $project['id'] ?>">
+                                    <input type="hidden" name="archivo_id" value="<?= (int) $image['id'] ?>">
+                                    <input type="hidden" name="accion" value="eliminar">
+                                    <button class="admin-button project-image-delete" type="submit">Eliminar</button>
+                                </form>
+                            <?php endif; ?>
                             <?php if (!$isPrincipal): ?>
                                 <form method="post" action="imagenes.php">
                                     <input type="hidden" name="csrf_token" value="<?= admin_escapar(admin_token_csrf()) ?>">

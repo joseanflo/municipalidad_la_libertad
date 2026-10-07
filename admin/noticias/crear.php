@@ -64,13 +64,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->commit();
             noticias_redirigir_con_mensaje('La noticia se creó correctamente.');
         } catch (Throwable) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            $cleanupSucceeded = noticias_imagenes_limpiar_subidas_revertidas($storedPaths);
+            $cleanupSucceeded = admin_archivos_recuperar_operacion($pdo, null, $storedPaths);
             $errors['form'] = 'No se pudo guardar la noticia. Revisa los datos e intenta nuevamente.';
             if (!$cleanupSucceeded) {
-                $errors['form'] .= ' Una imagen temporal requiere revisión.';
+                $errors['form'] .= ' No se pudo confirmar la recuperación o limpieza física. Un archivo requiere revisión.';
             }
         }
     }
