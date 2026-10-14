@@ -26,7 +26,7 @@
 					<h2 class="footer-heading">Contacto y redes</h2>
 					<p class="footer-note">Conozca nuestros canales oficiales y manténgase informado sobre las actividades de la Alcaldía Municipal.</p>
 					<div class="social-links" aria-label="Redes sociales oficiales">
-						<a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook de la Alcaldía Municipal"><i class="bi bi-facebook" aria-hidden="true"></i></a>
+						<a href="https://www.facebook.com/share/19HYQPm2K4/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" aria-label="Facebook de la Alcaldía Municipal"><i class="bi bi-facebook" aria-hidden="true"></i></a>
 						<a href="https://www.tiktok.com/@samuel.romero0306?_r=1&_t=ZS-99xGueIQQtB" target="_blank" rel="noopener noreferrer" aria-label="TikTok de la Alcaldía Municipal"><i class="bi bi-tiktok" aria-hidden="true"></i></a>
 					</div>
 				</div>

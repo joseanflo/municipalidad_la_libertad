@@ -7,6 +7,7 @@ $GLOBALS['adminBasePath'] = $adminBasePath;
 $activePage = 'facebook';
 
 require_once dirname(__DIR__, 2) . '/includes/auth.php';
+require_once dirname(__DIR__, 3) . '/includes/facebook_urls.php';
 
 try {
     $pdo = obtener_conexion();
@@ -60,76 +61,7 @@ function publicaciones_facebook_es_conflicto_url(Throwable $exception): bool
 
 function publicaciones_facebook_es_url_publicacion_valida(string $url): bool
 {
-    if (
-        strlen($url) > 500
-        || preg_match('/[\x00-\x20\x7f<>"\\\\]/', $url) === 1
-        || str_contains($url, "'")
-    ) {
-        return false;
-    }
-
-    $parts = @parse_url($url);
-    if (!is_array($parts)) {
-        return false;
-    }
-
-    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
-    $host = strtolower((string) ($parts['host'] ?? ''));
-    if (
-        $scheme !== 'https'
-        || $host === ''
-        || isset($parts['user'])
-        || isset($parts['pass'])
-        || (isset($parts['port']) && $parts['port'] !== 443)
-    ) {
-        return false;
-    }
-
-    $facebookHosts = [
-        'facebook.com',
-        'www.facebook.com',
-        'm.facebook.com',
-        'mobile.facebook.com',
-        'mbasic.facebook.com',
-        'web.facebook.com',
-        'touch.facebook.com',
-    ];
-    if (!in_array($host, $facebookHosts, true) && $host !== 'fb.watch') {
-        return false;
-    }
-
-    $path = (string) ($parts['path'] ?? '');
-    $query = [];
-    parse_str((string) ($parts['query'] ?? ''), $query);
-
-    if ($host === 'fb.watch') {
-        return preg_match('~^/[A-Za-z0-9_-]+/?$~', $path) === 1;
-    }
-
-    if (preg_match('~^/(?:[^/]+/)*(?:posts|videos|photos|reel|reels)/[^/]+(?:/.*)?$~i', $path) === 1) {
-        return true;
-    }
-
-    if (preg_match('~^/share/(?:p|v|r)/[^/]+/?$~i', $path) === 1) {
-        return true;
-    }
-
-    if (in_array(strtolower($path), ['/permalink.php', '/story.php'], true)) {
-        return publicaciones_facebook_query_tiene_valor($query, 'story_fbid')
-            && publicaciones_facebook_query_tiene_valor($query, 'id');
-    }
-
-    if (strtolower($path) === '/photo.php' || preg_match('~^/photo/?$~i', $path) === 1) {
-        return publicaciones_facebook_query_tiene_valor($query, 'fbid')
-            || publicaciones_facebook_query_tiene_valor($query, 'photo_id');
-    }
-
-    if (preg_match('~^/watch/?$~i', $path) === 1) {
-        return publicaciones_facebook_query_tiene_valor($query, 'v')
-            || publicaciones_facebook_query_tiene_valor($query, 'video_id');
-    }
-
-    return false;
+    return facebook_url_normalizar($url) !== null;
 }
 
 function publicaciones_facebook_validar_datos(array $source): array

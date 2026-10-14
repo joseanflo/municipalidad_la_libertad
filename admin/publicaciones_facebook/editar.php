@@ -61,6 +61,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($errors === []) {
         try {
+            $originalUrl = $values['url_publicacion'];
+            $resolvedUrl = facebook_url_resolver($originalUrl);
+            if (facebook_url_ya_registrada($pdo, $resolvedUrl, $originalUrl, (int) $publicationId)) {
+                $errors['url_publicacion'] = 'Esta publicación ya está registrada en otro registro. Edita sus ubicaciones allí.';
+            } else {
+                $values['url_publicacion'] = $resolvedUrl;
+            }
+        } catch (PDOException) {
+            $errors['form'] = 'No se pudo verificar si la publicación ya está registrada. Intenta nuevamente.';
+        } catch (Throwable) {
+            $errors['url_publicacion'] = 'No se pudo obtener un enlace permanente verificable. Usa el enlace directo de la fecha u opción Insertar. Los cambios no se guardaron.';
+        }
+    }
+
+    if ($errors === []) {
+        try {
             $pdo->beginTransaction();
             $statement = $pdo->prepare(
                 'SELECT id FROM publicaciones_facebook WHERE id = :id FOR UPDATE'

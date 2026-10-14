@@ -1,4 +1,16 @@
-<?php require_once __DIR__ . '/includes/header.php'; ?>
+<?php
+require_once __DIR__ . '/includes/facebook_post.php';
+
+$homeFacebookPosts = [];
+$homeFacebookUnavailable = false;
+try {
+	$homeFacebookPosts = facebook_publico_obtener_publicaciones(obtener_conexion(), 'inicio', 3);
+} catch (Throwable) {
+	$homeFacebookUnavailable = true;
+}
+
+require_once __DIR__ . '/includes/header.php';
+?>
 
 <main id="contenido-principal">
 	<section class="hero-section" aria-labelledby="hero-title">
@@ -99,19 +111,20 @@
 					<a class="outline-link" href="pages/noticias.php">Ver más noticias <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
 				</div>
 			</div>
-			<div class="row g-4 facebook-post-grid">
-				<?php for ($postIndex = 0; $postIndex < 3; $postIndex++) { ?>
-					<div class="col-lg-4 col-md-6 reveal-up reveal-delay-<?php echo $postIndex + 1; ?>">
-						<article class="facebook-post-item">
-							<div class="facebook-post-placeholder" role="img" aria-label="Espacio reservado para una publicación de Facebook">
-								<i class="bi bi-facebook" aria-hidden="true"></i>
-								<strong>Publicación de Facebook</strong>
-								<span>Contenido oficial próximamente</span>
-							</div>
-						</article>
+			<?php if ($homeFacebookUnavailable): ?>
+				<p class="facebook-public-post-message" role="status">En este momento no es posible cargar las publicaciones. Intenta nuevamente más tarde.</p>
+			<?php elseif ($homeFacebookPosts === []): ?>
+				<p class="facebook-public-post-message" role="status">Actualmente no hay publicaciones disponibles.</p>
+			<?php else: ?>
+			<div class="facebook-post-grid" data-count="<?= count($homeFacebookPosts) ?>">
+				<?php foreach ($homeFacebookPosts as $postIndex => $publication): ?>
+					<div class="facebook-public-post-column reveal-up reveal-delay-<?php echo $postIndex + 1; ?>">
+						<?php facebook_publico_renderizar_publicacion($publication); ?>
 					</div>
-				<?php } ?>
+				<?php endforeach; ?>
 			</div>
+			<script src="assets/js/facebook_posts.js" defer></script>
+			<?php endif; ?>
 		</div>
 	</section>
 

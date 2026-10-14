@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/image_paths.php';
+require_once __DIR__ . '/../includes/facebook_post.php';
 
 function programas_publicos_escapar(string $value): string
 {
@@ -61,6 +62,20 @@ try {
 	$programs = $statement->fetchAll();
 } catch (Throwable) {
 	$programsUnavailable = true;
+}
+
+$ommPosts = [];
+$ommUnavailable = false;
+$ommPage = filter_var($_GET['omm_pagina'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$ommPage = $ommPage === false ? 1 : $ommPage;
+$ommTotalPages = 1;
+try {
+	$ommFeed = facebook_publico_obtener_pagina($pdo ?? obtener_conexion(), 'omm', $ommPage, 6);
+	$ommPosts = $ommFeed['items'];
+	$ommPage = $ommFeed['page'];
+	$ommTotalPages = $ommFeed['total_pages'];
+} catch (Throwable) {
+	$ommUnavailable = true;
 }
 
 require_once __DIR__ . '/../includes/header.php';
@@ -127,6 +142,35 @@ require_once __DIR__ . '/../includes/header.php';
 					<?php endforeach; ?>
 				<?php endif; ?>
 			</div>
+		</div>
+	</section>
+	<section id="omm" class="omm-facebook-section" aria-labelledby="omm-title">
+		<div class="container">
+			<div class="section-heading reveal-up">
+				<p class="section-label">Publicaciones oficiales</p>
+				<h2 id="omm-title">Oficina Municipal de la Mujer (OMM)</h2>
+			</div>
+			<?php if ($ommUnavailable): ?>
+				<p class="facebook-public-post-message" role="status">En este momento no es posible cargar las publicaciones de la OMM. Intenta nuevamente más tarde.</p>
+			<?php elseif ($ommPosts === []): ?>
+				<p class="facebook-public-post-message" role="status">Actualmente no hay publicaciones disponibles de la OMM.</p>
+			<?php else: ?>
+				<div class="facebook-post-grid" data-count="<?= count($ommPosts) ?>">
+					<?php foreach ($ommPosts as $postIndex => $publication): ?>
+						<div class="facebook-public-post-column reveal-up reveal-delay-<?= ($postIndex % 3) + 1 ?>">
+							<?php facebook_publico_renderizar_publicacion($publication); ?>
+						</div>
+					<?php endforeach; ?>
+				</div>
+				<?php if ($ommTotalPages > 1): ?>
+					<nav class="omm-pagination" aria-label="Paginación de publicaciones de la OMM">
+						<?php if ($ommPage > 1): ?><a href="programas.php?omm_pagina=<?= $ommPage - 1 ?>#omm" rel="prev">Anterior</a><?php endif; ?>
+						<span>Página <?= $ommPage ?> de <?= $ommTotalPages ?></span>
+						<?php if ($ommPage < $ommTotalPages): ?><a href="programas.php?omm_pagina=<?= $ommPage + 1 ?>#omm" rel="next">Siguiente</a><?php endif; ?>
+					</nav>
+				<?php endif; ?>
+				<script src="../assets/js/facebook_posts.js" defer></script>
+			<?php endif; ?>
 		</div>
 	</section>
 </main>

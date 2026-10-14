@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/image_paths.php';
+require_once __DIR__ . '/../includes/facebook_post.php';
 
 function noticias_publicas_escapar(string $value): string
 {
@@ -39,31 +40,6 @@ function noticias_publicas_fecha(mixed $value): ?DateTimeImmutable
 	$date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value);
 
 	return $date instanceof DateTimeImmutable ? $date : null;
-}
-
-function noticias_publicas_url_facebook_valida(string $url): bool
-{
-	$parts = parse_url($url);
-	if (!is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https') {
-		return false;
-	}
-
-	$host = strtolower((string) ($parts['host'] ?? ''));
-	$allowedHosts = [
-		'facebook.com',
-		'www.facebook.com',
-		'm.facebook.com',
-		'mobile.facebook.com',
-		'mbasic.facebook.com',
-		'web.facebook.com',
-		'touch.facebook.com',
-		'fb.watch',
-	];
-
-	return in_array($host, $allowedHosts, true)
-		&& !isset($parts['user'])
-		&& !isset($parts['pass'])
-		&& (!isset($parts['port']) || $parts['port'] === 443);
 }
 
 $newsItems = [];
@@ -313,22 +289,10 @@ require_once __DIR__ . '/../includes/header.php';
 										</div>
 									</article>
 								<?php else: ?>
-									<?php $facebookUrl = (string) $item['url_publicacion']; ?>
-									<article class="news-card news-facebook-card">
-										<div class="news-card-copy news-facebook-copy">
-											<p class="section-label"><i class="bi bi-facebook" aria-hidden="true"></i> Publicación de Facebook</p>
-											<h3><?= noticias_publicas_escapar((string) $item['titulo']) ?></h3>
-											<?php $date = noticias_publicas_fecha($item['fecha_publicacion'] ?? null); ?>
-											<?php if ($date instanceof DateTimeImmutable): ?><time class="news-card-date" datetime="<?= noticias_publicas_escapar($date->format(DateTimeInterface::ATOM)) ?>"><?= noticias_publicas_escapar($date->format('d/m/Y')) ?></time><?php endif; ?>
-										</div>
-										<?php if (noticias_publicas_url_facebook_valida($facebookUrl)): ?>
-											<iframe class="news-facebook-embed" src="https://www.facebook.com/plugins/post.php?href=<?= noticias_publicas_escapar(rawurlencode($facebookUrl)) ?>&amp;show_text=true&amp;width=500" title="<?= noticias_publicas_escapar((string) $item['titulo']) ?>, publicación de Facebook" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" scrolling="no" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
-											<a class="news-card-link news-facebook-link" href="<?= noticias_publicas_escapar($facebookUrl) ?>" target="_blank" rel="noopener noreferrer">Ver publicación en Facebook <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
-										<?php endif; ?>
-										<?php if (!noticias_publicas_url_facebook_valida($facebookUrl)): ?>
-											<p class="news-card-summary">La publicación no está disponible.</p>
-										<?php endif; ?>
-									</article>
+									<?php facebook_publico_renderizar_publicacion([
+										'url_publicacion' => $item['url_publicacion'],
+										'titulo_descripcion' => $item['titulo'],
+									]); ?>
 								<?php endif; ?>
 							</div>
 						<?php endforeach; ?>
@@ -347,4 +311,7 @@ require_once __DIR__ . '/../includes/header.php';
 	<?php endif; ?>
 </main>
 
+<?php if (!$hasRequestedSlug): ?>
+	<script src="../assets/js/facebook_posts.js" defer></script>
+<?php endif; ?>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

@@ -13,6 +13,7 @@ if (!defined('ADMIN_FACEBOOK_AUTHENTICATED')) {
         <div class="project-field project-field-wide">
             <label for="url-publicacion">URL oficial de la publicación <span aria-hidden="true">*</span></label>
             <input type="url" id="url-publicacion" name="url_publicacion" maxlength="500" required value="<?= admin_escapar($values['url_publicacion']) ?>" placeholder="https://www.facebook.com/..." spellcheck="false">
+            <span class="project-form-note">Puedes pegar «Copiar enlace». Intentaremos obtener su enlace permanente sin iniciar sesión. Si Facebook no lo proporciona, usa el enlace de la fecha u opción Insertar.</span>
             <?php if (isset($errors['url_publicacion'])): ?><span class="project-field-error"><?= admin_escapar($errors['url_publicacion']) ?></span><?php endif; ?>
         </div>
         <div class="project-field project-field-wide">
@@ -45,7 +46,7 @@ if (!defined('ADMIN_FACEBOOK_AUTHENTICATED')) {
             <?php if (isset($errors['visible'])): ?><span class="project-field-error"><?= admin_escapar($errors['visible']) ?></span><?php endif; ?>
         </div>
     </div>
-    <p class="project-form-note">Se guarda únicamente la URL y los datos administrativos indicados; no se importan contenidos ni imágenes de Facebook.</p>
+    <p class="project-form-note">Se guarda solo el enlace permanente y los datos administrativos, sin importar imágenes ni videos. Una URL válida no garantiza que Facebook permita insertarla.</p>
     <div class="project-form-actions">
         <button class="admin-button admin-button-primary" type="submit"><?= admin_escapar($submitLabel) ?></button>
         <a class="admin-button" href="index.php">Cancelar</a>
