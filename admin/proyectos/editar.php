@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/common.php';
+require_once dirname(__DIR__) . '/includes/edit_changes.php';
 
 $projectId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
 if ($projectId === false || $projectId < 1) {
@@ -63,6 +64,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($errors === []) {
         try {
+            $recoveryAttempted = false;
+            if (!$pdo->beginTransaction()) throw new RuntimeException('No se pudo iniciar la operación.');
+            $statement = $pdo->prepare('SELECT * FROM proyectos WHERE id=:id FOR UPDATE');
+            $statement->execute(['id' => $projectId]);
+            $project = $statement->fetch();
+            if (!is_array($project)) throw new RuntimeException('El registro ya no existe.');
+            $originalTitle = (string) $project['titulo'];
+            $desired = $values;
+            if (admin_edicion_sin_cambios($project, $desired)) {
+                $recoveryAttempted = true;
+                if (!admin_edicion_revertir($pdo)) throw new RuntimeException('No se pudo confirmar la recuperación.');
+                proyectos_redirigir_con_mensaje('No se detectaron cambios.');
+            }
             $slug = $values['titulo'] === $originalTitle
                 ? (string) $project['slug']
                 : proyectos_generar_slug($pdo, $values['titulo'], (int) $project['id']);
@@ -83,9 +97,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'id' => (int) $project['id'],
             ]);
 
+            if (!$pdo->commit()) throw new RuntimeException('No se pudo confirmar la operación.');
             proyectos_redirigir_con_mensaje('El proyecto se actualizó correctamente.');
         } catch (Throwable) {
-            $errors['form'] = 'No se pudo actualizar el proyecto. Revisa los datos e intenta nuevamente.';
+            $recovered = !$recoveryAttempted && admin_edicion_revertir($pdo);
+            if (!$recovered) http_response_code(503);
+            $errors['form'] = $recovered ? 'No se pudo actualizar el proyecto. Revisa los datos e intenta nuevamente.'
+                : 'No se pudo confirmar la operación ni su recuperación. Solicita revisión administrativa antes de reintentar.';
         }
     }
 }

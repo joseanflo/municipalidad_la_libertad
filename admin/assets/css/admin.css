@@ -1,3 +1,8 @@
+.admin-unsaved-dialog { width: min(480px, calc(100% - 32px)); padding: 26px; color: var(--ink-900); background: var(--white); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 18px 60px rgb(0 0 0 / .2); }
+.admin-unsaved-dialog::backdrop { background: rgb(21 55 46 / .45); }
+.admin-unsaved-dialog h2 { margin: 0 0 14px; font-size: 20px; }
+.admin-unsaved-dialog p { margin: 0 0 22px; line-height: 1.6; }
+.admin-unsaved-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 :root {
     color-scheme: light;
     --green-950: #15372e;

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/common.php';
+require_once dirname(__DIR__) . '/includes/edit_changes.php';
 
 $newsId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
 if ($newsId === false || $newsId < 1) {
@@ -65,6 +66,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($errors === []) {
         try {
+            $recoveryAttempted = false;
+            if (!$pdo->beginTransaction()) throw new RuntimeException('No se pudo iniciar la operación.');
+            $statement = $pdo->prepare('SELECT * FROM noticias WHERE id=:id FOR UPDATE');
+            $statement->execute(['id' => $newsId]);
+            $news = $statement->fetch();
+            if (!is_array($news)) throw new RuntimeException('El registro ya no existe.');
+            $originalTitle = (string) $news['titulo'];
+            $desired = $values;
+            $newsDate = $values['fecha_publicacion'] === noticias_fecha_publicacion_formulario($news['fecha_publicacion'] ?? null)
+                ? $news['fecha_publicacion'] : noticias_fecha_publicacion_bd($values['fecha_publicacion']);
+            $desired['fecha_publicacion'] = $newsDate;
+            if (admin_edicion_sin_cambios($news, $desired)) {
+                $recoveryAttempted = true;
+                if (!admin_edicion_revertir($pdo)) throw new RuntimeException('No se pudo confirmar la recuperación.');
+                noticias_redirigir_con_mensaje('No se detectaron cambios.');
+            }
             $saved = false;
             for ($attempt = 0; $attempt < 5; $attempt++) {
                 $slug = $values['titulo'] === $originalTitle
@@ -81,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'slug' => $slug,
                         'resumen' => noticias_valor_bd($values['resumen']),
                         'contenido' => $values['contenido'],
-                        'fecha_publicacion' => noticias_fecha_publicacion_bd($values['fecha_publicacion']),
+                        'fecha_publicacion' => $newsDate,
                         'orden' => (int) $values['orden'],
                         'id' => (int) $news['id'],
                     ]);
@@ -98,9 +115,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('No se pudo reservar un slug único.');
             }
 
+            if (!$pdo->commit()) throw new RuntimeException('No se pudo confirmar la operación.');
             noticias_redirigir_con_mensaje('La noticia se actualizó correctamente.');
         } catch (Throwable) {
-            $errors['form'] = 'No se pudo actualizar la noticia. Revisa los datos e intenta nuevamente.';
+            $recovered = !$recoveryAttempted && admin_edicion_revertir($pdo);
+            if (!$recovered) http_response_code(503);
+            $errors['form'] = $recovered ? 'No se pudo actualizar la noticia. Revisa los datos e intenta nuevamente.'
+                : 'No se pudo confirmar la operación ni su recuperación. Solicita revisión administrativa antes de reintentar.';
         }
     }
 }

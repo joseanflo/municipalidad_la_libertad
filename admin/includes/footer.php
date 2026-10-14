@@ -6,5 +6,6 @@
         </div>
     </div>
     <script src="<?= admin_escapar((string) ($adminBasePath ?? '')) ?>assets/js/admin.js" defer></script>
+    <script src="<?= admin_escapar((string) ($adminBasePath ?? '')) ?>assets/js/unsaved_changes.js" defer></script>
 </body>
 </html>

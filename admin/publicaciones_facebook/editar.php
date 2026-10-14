@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/common.php';
+require_once dirname(__DIR__) . '/includes/edit_changes.php';
 
 $publicationId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
 if ($publicationId === false || $publicationId < 1) {
@@ -62,8 +63,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($errors === []) {
         try {
             $originalUrl = $values['url_publicacion'];
-            $resolvedUrl = facebook_url_resolver($originalUrl);
-            if (facebook_url_ya_registrada($pdo, $resolvedUrl, $originalUrl, (int) $publicationId)) {
+            $resolvedUrl = $originalUrl === (string) $publication['url_publicacion']
+                ? $originalUrl : facebook_url_resolver($originalUrl);
+            if ($resolvedUrl !== (string) $publication['url_publicacion']
+                && facebook_url_ya_registrada($pdo, $resolvedUrl, $originalUrl, (int) $publicationId)) {
                 $errors['url_publicacion'] = 'Esta publicación ya está registrada en otro registro. Edita sus ubicaciones allí.';
             } else {
                 $values['url_publicacion'] = $resolvedUrl;
@@ -77,50 +80,69 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($errors === []) {
         try {
-            $pdo->beginTransaction();
+            $recoveryAttempted = false;
+            if (!$pdo->beginTransaction()) throw new RuntimeException('No se pudo iniciar la operación.');
             $statement = $pdo->prepare(
-                'SELECT id FROM publicaciones_facebook WHERE id = :id FOR UPDATE'
+                'SELECT id,url_publicacion,titulo_descripcion,orden,visible FROM publicaciones_facebook WHERE id = :id FOR UPDATE'
             );
             $statement->execute(['id' => $publicationId]);
-            if ($statement->fetch() === false) {
+            $currentPublication = $statement->fetch();
+            if (!is_array($currentPublication)) {
                 throw new RuntimeException('La publicación ya no existe.');
             }
 
-            $statement = $pdo->prepare(
-                'UPDATE publicaciones_facebook SET url_publicacion = :url_publicacion, '
-                . 'titulo_descripcion = :titulo_descripcion, orden = :orden, visible = :visible '
-                . 'WHERE id = :id'
-            );
-            $statement->execute([
-                'url_publicacion' => $values['url_publicacion'],
-                'titulo_descripcion' => $values['titulo_descripcion'] === '' ? null : $values['titulo_descripcion'],
-                'orden' => (int) $values['orden'],
-                'visible' => (int) $values['visible'],
-                'id' => $publicationId,
-            ]);
-
-            $statement = $pdo->prepare(
-                'DELETE FROM publicaciones_facebook_secciones WHERE publicacion_facebook_id = :id'
-            );
+            $statement = $pdo->prepare('SELECT seccion FROM publicaciones_facebook_secciones WHERE publicacion_facebook_id=:id ORDER BY seccion');
             $statement->execute(['id' => $publicationId]);
-            $statement = $pdo->prepare(
-                'INSERT INTO publicaciones_facebook_secciones (publicacion_facebook_id, seccion) '
-                . 'VALUES (:publicacion_facebook_id, :seccion)'
-            );
-            foreach ($values['secciones'] as $section) {
-                $statement->execute([
-                    'publicacion_facebook_id' => $publicationId,
-                    'seccion' => $section,
-                ]);
+            $currentSections = $statement->fetchAll(PDO::FETCH_COLUMN);
+            $desired = $values;
+            unset($desired['secciones']);
+            $recordChanged = !admin_edicion_sin_cambios($currentPublication, $desired);
+            $sectionsChanged = !admin_edicion_sin_cambios(['secciones' => $currentSections], ['secciones' => $values['secciones']]);
+            if (!$recordChanged && !$sectionsChanged) {
+                $recoveryAttempted = true;
+                if (!admin_edicion_revertir($pdo)) throw new RuntimeException('No se pudo confirmar la recuperación.');
+                publicaciones_facebook_redirigir_con_mensaje('No se detectaron cambios.');
             }
+            if ($recordChanged) {
+                $statement = $pdo->prepare(
+                    'UPDATE publicaciones_facebook SET url_publicacion = :url_publicacion, '
+                    . 'titulo_descripcion = :titulo_descripcion, orden = :orden, visible = :visible '
+                    . 'WHERE id = :id'
+                );
+                $statement->execute([
+                    'url_publicacion' => $values['url_publicacion'],
+                    'titulo_descripcion' => $values['titulo_descripcion'] === '' ? null : $values['titulo_descripcion'],
+                    'orden' => (int) $values['orden'],
+                    'visible' => (int) $values['visible'],
+                    'id' => $publicationId,
+                ]);
 
-            $pdo->commit();
+            }
+            if ($sectionsChanged) {
+                $statement = $pdo->prepare(
+                    'DELETE FROM publicaciones_facebook_secciones WHERE publicacion_facebook_id = :id'
+                );
+                $statement->execute(['id' => $publicationId]);
+                $statement = $pdo->prepare(
+                    'INSERT INTO publicaciones_facebook_secciones (publicacion_facebook_id, seccion) '
+                    . 'VALUES (:publicacion_facebook_id, :seccion)'
+                );
+                foreach ($values['secciones'] as $section) {
+                    $statement->execute([
+                        'publicacion_facebook_id' => $publicationId,
+                        'seccion' => $section,
+                    ]);
+                }
+
+            }
+            if (!$pdo->commit()) throw new RuntimeException('No se pudo confirmar la operación.');
             publicaciones_facebook_redirigir_con_mensaje('La publicación se actualizó correctamente.');
         } catch (Throwable $exception) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            if (publicaciones_facebook_es_conflicto_url($exception)) {
+            $recovered = !$recoveryAttempted && admin_edicion_revertir($pdo);
+            if (!$recovered) {
+                http_response_code(503);
+                $errors['form'] = 'No se pudo confirmar la operación ni su recuperación. Solicita revisión administrativa antes de reintentar.';
+            } elseif (publicaciones_facebook_es_conflicto_url($exception)) {
                 $errors['url_publicacion'] = 'Esa URL ya está registrada en otra publicación.';
             } else {
                 $errors['form'] = 'No se pudo actualizar la publicación. Revisa los datos e intenta nuevamente.';

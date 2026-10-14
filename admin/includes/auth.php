@@ -141,7 +141,7 @@ function admin_exigir_usuario(PDO $pdo): array
 
     if (!is_array($user)) {
         admin_destruir_sesion();
-        header('Location: login.php', true, 303);
+        header('Location: ' . (string) ($GLOBALS['adminBasePath'] ?? '') . 'login.php', true, 303);
         exit;
     }
 

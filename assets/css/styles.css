@@ -632,3 +632,25 @@ body {
 	*, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 	.reveal-up { opacity: 1; transform: none; }
 }
+
+/* Catálogo público de documentos: reutiliza las tarjetas de Servicios. */
+.services-page .documents-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin: 2rem 0; }
+.services-page .documents-filters .procedure-search { flex: 1 1 18rem; margin: 0; }
+.services-page .documents-filters > div:not(.procedure-search) { flex: 1 1 12rem; }
+.services-page .documents-section .procedure-card { overflow-wrap: anywhere; }
+.services-page .documents-section .document-description { white-space: pre-line; }
+.services-page .documents-section .document-size { margin-top: 1rem; }
+.services-page #documentos-requisitos, .services-page #tramites, .services-page #atencion-ciudadana { scroll-margin-top: 7rem; }
+
+/* Las operaciones GET del catálogo deben llegar directamente al fragmento. */
+html.documents-anchor-navigation, html:has(.services-page #documentos-requisitos:target) { scroll-behavior: auto; }
+
+/* Alinear únicamente los dos accesos principales de Servicios. */
+.services-page .service-access-section .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+.services-page .service-access-section .row > .col-md-6 { display: flex; width: auto; }
+.services-page .service-access-section .service-access-card { width: 100%; padding-bottom: 3.5rem; }
+.services-page .service-access-section .service-access-card h3 { min-height: 2.4em; }
+
+@media (max-width: 767.98px) {
+    .services-page .service-access-section .row { grid-template-columns: minmax(0, 1fr); }
+}

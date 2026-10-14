@@ -1,4 +1,12 @@
-<?php require_once __DIR__ . '/../includes/header.php'; ?>
+<?php
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/documents_public.php';
+$documentFilters = documentos_publicos_filtros($_GET);
+$documentError = false;
+try { $documentCatalog = documentos_publicos_catalogo(obtener_conexion(), $documentFilters); }
+catch (Throwable) { $documentError = true; $documentCatalog = ['documentos' => [], 'categorias' => [], 'total' => 0, 'pagina' => 1, 'paginas' => 1]; }
+$documentEscape = static fn (mixed $text): string => htmlspecialchars((string) $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+require_once __DIR__ . '/../includes/header.php'; ?>
 
 <main id="contenido-principal" class="services-page">
 	<section class="internal-hero" aria-labelledby="services-title">
@@ -23,14 +31,13 @@
 		</div>
 	</section>
 
-	<section id="documentos-requisitos" class="service-access-section" aria-labelledby="service-access-title">
+	<section class="service-access-section" aria-labelledby="service-access-title">
 		<div class="container">
 			<div class="section-heading reveal-up"><p class="section-label">Orientación ciudadana</p><h2 id="service-access-title">Accesos principales</h2></div>
 			<div class="row g-4">
-				<!-- Estas rutas se sustituirán cuando estén disponibles las páginas definitivas. -->
-				<div class="col-md-4 reveal-up reveal-delay-1"><a class="service-access-card" href="#"><span class="service-access-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span><h3>Trámites municipales</h3><p>Consulte los trámites disponibles y la información necesaria para realizarlos.</p><span class="card-arrow"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></a></div>
-				<div class="col-md-4 reveal-up reveal-delay-2"><a class="service-access-card" href="#"><span class="service-access-icon"><i class="bi bi-folder2-open" aria-hidden="true"></i></span><h3>Documentos y requisitos</h3><p>Conozca los documentos y requisitos relacionados con las gestiones municipales.</p><span class="card-arrow"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></a></div>
-				<div id="atencion-ciudadana" class="col-md-4 reveal-up reveal-delay-3"><a class="service-access-card" href="#"><span class="service-access-icon"><i class="bi bi-chat-square-text" aria-hidden="true"></i></span><h3>Atención ciudadana</h3><p>Encuentre orientación para realizar sus gestiones ante la Municipalidad.</p><span class="card-arrow"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></a></div>
+
+				<div class="col-md-6 reveal-up reveal-delay-1"><a class="service-access-card" href="#tramites"><span class="service-access-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span><h3>Trámites municipales</h3><p>Consulte los trámites disponibles y la información necesaria para realizarlos.</p><span class="card-arrow"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></a></div>
+				<div class="col-md-6 reveal-up reveal-delay-2"><a class="service-access-card" href="#documentos-requisitos"><span class="service-access-icon"><i class="bi bi-folder2-open" aria-hidden="true"></i></span><h3>Documentos y requisitos</h3><p>Conozca los documentos y requisitos relacionados con las gestiones municipales.</p><span class="card-arrow"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></a></div>
 			</div>
 		</div>
 	</section>
@@ -48,7 +55,41 @@
 		</div>
 	</section>
 
-	<section class="services-contact-section compact-closing-section" aria-labelledby="services-contact-title">
+    <section id="documentos-requisitos" class="procedure-section documents-section" aria-labelledby="documents-title">
+        <div class="container">
+            <div class="section-heading"><p class="section-label">Documentos y requisitos</p><h2 id="documents-title">Documentos disponibles</h2></div>
+            <form method="get" action="servicios.php#documentos-requisitos" class="documents-filters">
+                <div class="procedure-search"><label class="visually-hidden" for="buscar-documento">Buscar por título o descripción</label><i class="bi bi-search" aria-hidden="true"></i><input id="buscar-documento" name="q" type="search" maxlength="200" placeholder="Buscar documentos..." value="<?= $documentEscape($documentFilters['q']) ?>"></div>
+                <div><label for="categoria-documento">Categoría</label><select id="categoria-documento" name="categoria" class="form-select"><option value="">Todas las categorías</option><?php foreach ($documentCatalog['categorias'] as $category): ?><option value="<?= $documentEscape($category) ?>"<?= $category === $documentFilters['categoria'] ? ' selected' : '' ?>><?= $documentEscape($category) ?></option><?php endforeach; ?></select></div>
+                <button type="submit" class="btn btn-primary-custom">Buscar</button>
+                <a class="procedure-link" href="servicios.php#documentos-requisitos">Limpiar filtros</a>
+            </form>
+            <?php if ($documentError): ?><p role="status">No se pudieron cargar los documentos. Intente nuevamente más tarde.</p>
+            <?php elseif ($documentCatalog['documentos'] === []): ?><p role="status"><?= $documentFilters['q'] !== '' || $documentFilters['categoria'] !== '' ? 'No se encontraron documentos con estos filtros.' : 'No hay documentos públicos disponibles por el momento.' ?></p>
+            <?php else: ?>
+            <div class="row g-4 mt-2">
+                <?php foreach ($documentCatalog['documentos'] as $document): ?>
+                <div class="col-md-6 col-lg-4"><article class="procedure-card">
+                    <span class="card-kicker"><?= $documentEscape($document['categoria']) ?></span>
+                    <h3><?= $documentEscape($document['titulo']) ?></h3>
+                    <?php if ($document['descripcion'] !== null && $document['descripcion'] !== ''): ?><p class="document-description"><?= $documentEscape($document['descripcion']) ?></p><?php endif; ?>
+                    <p class="document-size">PDF<?php if ($document['tamano_bytes'] !== null): ?> · <?= $documentEscape(number_format((int) $document['tamano_bytes'] / 1000000, 2, ',', '.')) ?> MB<?php endif; ?></p>
+                    <a class="procedure-link" href="descargar_documento.php?id=<?= (int) $document['id'] ?>">Descargar PDF <span class="visually-hidden">: <?= $documentEscape($document['titulo']) ?></span><i class="bi bi-download" aria-hidden="true"></i></a>
+                </article></div>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+            <?php if ($documentCatalog['paginas'] > 1): ?>
+            <nav class="mt-4" aria-label="Paginación de documentos">
+                <?php foreach ([-1 => 'Anterior', 1 => 'Siguiente'] as $step => $label): $target = $documentCatalog['pagina'] + $step; if ($target < 1 || $target > $documentCatalog['paginas']) continue; ?>
+                <a class="procedure-link me-3" href="servicios.php?<?= $documentEscape(http_build_query(['q' => $documentFilters['q'], 'categoria' => $documentFilters['categoria'], 'pagina' => $target])) ?>#documentos-requisitos"><?= $label ?></a>
+                <?php endforeach; ?><span>Página <?= $documentCatalog['pagina'] ?> de <?= $documentCatalog['paginas'] ?></span>
+            </nav>
+            <?php endif; ?>
+        </div>
+    </section>
+
+	<section id="atencion-ciudadana" class="services-contact-section compact-closing-section" aria-labelledby="services-contact-title">
 		<div class="container"><div class="row align-items-center g-4"><div class="col-lg-8 reveal-up"><h2 id="services-contact-title">¿Necesita orientación?</h2><p>Puede comunicarse con la Municipalidad para recibir información sobre sus gestiones.</p></div><div class="col-lg-4 reveal-up reveal-delay-1"><a class="btn btn-primary-custom" href="contacto.php">Contacto <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></div></div>
 	</section>
 </main>
