@@ -174,6 +174,31 @@ CREATE TABLE IF NOT EXISTS archivos_noticias (
         ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS tramites (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    creador_id BIGINT UNSIGNED NULL,
+    titulo VARCHAR(200) NOT NULL,
+    resumen VARCHAR(500) NULL,
+    descripcion TEXT NOT NULL,
+    requisitos TEXT NULL,
+    procedimiento TEXT NULL,
+    oficina_responsable VARCHAR(255) NULL,
+    horario_atencion VARCHAR(255) NULL,
+    costo VARCHAR(255) NULL,
+    plazo VARCHAR(255) NULL,
+    visible TINYINT(1) NOT NULL DEFAULT 0,
+    orden INT NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_tramites_listado (visible, orden, id),
+    KEY idx_tramites_creador (creador_id),
+    CONSTRAINT fk_tramites_creador
+        FOREIGN KEY (creador_id) REFERENCES usuarios (id)
+        ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+COMMENT='Catalogo informativo de tramites municipales';
+
 CREATE TABLE IF NOT EXISTS documentos (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     archivo_id BIGINT UNSIGNED NOT NULL,

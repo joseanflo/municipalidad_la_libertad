@@ -6,6 +6,12 @@ $documentError = false;
 try { $documentCatalog = documentos_publicos_catalogo(obtener_conexion(), $documentFilters); }
 catch (Throwable) { $documentError = true; $documentCatalog = ['documentos' => [], 'categorias' => [], 'total' => 0, 'pagina' => 1, 'paginas' => 1]; }
 $documentEscape = static fn (mixed $text): string => htmlspecialchars((string) $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+require_once __DIR__ . '/../includes/tramites_public.php';
+$tramiteFilters = tramites_publicos_filtros($_GET);
+$tramiteDocumentState = array_intersect_key($documentFilters, $_GET);
+$tramiteError = false;
+try { $tramiteCatalog = tramites_publicos_catalogo(obtener_conexion(), $tramiteFilters); }
+catch (Throwable) { $tramiteError = true; $tramiteCatalog = ['items' => [], 'total' => 0, 'pagina' => 1, 'paginas' => 1]; }
 require_once __DIR__ . '/../includes/header.php'; ?>
 
 <main id="contenido-principal" class="services-page">
@@ -24,9 +30,9 @@ require_once __DIR__ . '/../includes/header.php'; ?>
 
 	<section class="services-intro-section" aria-labelledby="services-intro-title">
 		<div class="container">
-			<div class="row align-items-center g-5">
+			<div class="row align-items-center gx-4 gy-5 gx-sm-5">
 				<div class="col-lg-5 reveal-up"><p class="section-label">Servicios municipales</p><h2 id="services-intro-title">Gestiones más claras y accesibles</h2></div>
-				<div class="col-lg-6 offset-lg-1 reveal-up reveal-delay-1"><div class="services-intro-copy"><span class="accent-line" aria-hidden="true"></span><div><p>Consulte la información necesaria para realizar sus gestiones municipales.</p><p class="services-note">El catálogo oficial de trámites y requisitos será incorporado próximamente.</p></div></div></div>
+				<div class="col-lg-6 offset-lg-1 reveal-up reveal-delay-1"><div class="services-intro-copy"><span class="accent-line" aria-hidden="true"></span><div><p>Consulte la información necesaria para realizar sus gestiones municipales.</p><p class="services-note">Consulte los trámites publicados y la información disponible para cada gestión.</p></div></div></div>
 			</div>
 		</div>
 	</section>
@@ -45,13 +51,27 @@ require_once __DIR__ . '/../includes/header.php'; ?>
 	<section id="tramites" class="procedure-section" aria-labelledby="procedure-title">
 		<div class="container">
 			<div class="section-heading reveal-up"><p class="section-label">Trámites</p><h2 id="procedure-title">Encuentre el trámite que necesita</h2></div>
-			<div class="procedure-search reveal-up reveal-delay-1"><label class="visually-hidden" for="buscar-tramite">Buscar un trámite</label><i class="bi bi-search" aria-hidden="true"></i><input id="buscar-tramite" type="search" placeholder="Buscar un trámite..." autocomplete="off"></div>
+			<form class="procedure-search reveal-up reveal-delay-1" method="get" action="servicios.php#tramites">
+                <?php foreach ($tramiteDocumentState as $key => $value): ?><input type="hidden" name="<?= tramites_publicos_escapar($key) ?>" value="<?= tramites_publicos_escapar($value) ?>"><?php endforeach; ?>
+                <label class="visually-hidden" for="buscar-tramite">Buscar un trámite</label>
+                <button type="submit" class="tramites-search-button" aria-label="Buscar trámites"><i class="bi bi-search" aria-hidden="true"></i></button>
+                <input id="buscar-tramite" name="tramite_q" type="search" maxlength="200" placeholder="Buscar un trámite..." autocomplete="off" value="<?= tramites_publicos_escapar($tramiteFilters['q']) ?>">
+            </form>
+            <?php if ($tramiteFilters['q'] !== ''): ?><a class="procedure-link" href="<?= tramites_publicos_escapar(tramites_publicos_url(['q' => ''], 1, $tramiteDocumentState)) ?>">Limpiar búsqueda</a><?php endif; ?>
+            <?php if ($tramiteError): ?><p class="mt-4" role="status">No fue posible cargar los trámites. Intente nuevamente más tarde.</p>
+            <?php elseif ($tramiteCatalog['items'] === []): ?><p class="mt-4" role="status"><?= $tramiteFilters['q'] !== '' ? 'No se encontraron trámites con esta búsqueda.' : 'No hay trámites publicados por el momento.' ?></p>
+            <?php else: ?>
 			<div class="row g-4 mt-2">
-				<!-- Estas tarjetas son demostrativas y luego podrán generarse desde la base de datos. -->
-				<div class="col-md-4 reveal-up reveal-delay-1"><article class="procedure-card"><span class="card-kicker">Trámite</span><h3>Trámite municipal</h3><p>Información y requisitos próximamente.</p><!-- El enlace abrirá el detalle del trámite cuando exista la ruta. --><a class="procedure-link" href="#">Ver información <i class="bi bi-arrow-right" aria-hidden="true"></i></a></article></div>
-				<div class="col-md-4 reveal-up reveal-delay-2"><article class="procedure-card"><span class="card-kicker">Trámite</span><h3>Trámite municipal</h3><p>Información y requisitos próximamente.</p><!-- El enlace abrirá el detalle del trámite cuando exista la ruta. --><a class="procedure-link" href="#">Ver información <i class="bi bi-arrow-right" aria-hidden="true"></i></a></article></div>
-				<div class="col-md-4 reveal-up reveal-delay-3"><article class="procedure-card"><span class="card-kicker">Trámite</span><h3>Trámite municipal</h3><p>Información y requisitos próximamente.</p><!-- El enlace abrirá el detalle del trámite cuando exista la ruta. --><a class="procedure-link" href="#">Ver información <i class="bi bi-arrow-right" aria-hidden="true"></i></a></article></div>
+                <?php foreach ($tramiteCatalog['items'] as $index => $tramite): ?>
+				<div class="col-md-4 reveal-up reveal-delay-<?= $index % 3 + 1 ?>"><article class="procedure-card"><span class="card-kicker">Trámite</span><h3><?= tramites_publicos_escapar($tramite['titulo']) ?></h3><p><?= tramites_publicos_escapar(tramites_publicos_extracto($tramite['resumen'], $tramite['descripcion'])) ?></p><a class="procedure-link" href="tramite.php?id=<?= (int) $tramite['id'] ?>">Ver información <span class="visually-hidden">: <?= tramites_publicos_escapar($tramite['titulo']) ?></span><i class="bi bi-arrow-right" aria-hidden="true"></i></a></article></div>
+                <?php endforeach; ?>
 			</div>
+            <?php endif; ?>
+            <?php if ($tramiteCatalog['paginas'] > 1): ?><nav class="mt-4 d-flex flex-wrap gap-3 align-items-center" aria-label="Paginación de trámites">
+                <?php if ($tramiteCatalog['pagina'] > 1): ?><a class="procedure-link mt-0" rel="prev" href="<?= tramites_publicos_escapar(tramites_publicos_url($tramiteFilters, $tramiteCatalog['pagina'] - 1, $tramiteDocumentState)) ?>">Anterior</a><?php endif; ?>
+                <span>Página <?= $tramiteCatalog['pagina'] ?> de <?= $tramiteCatalog['paginas'] ?></span>
+                <?php if ($tramiteCatalog['pagina'] < $tramiteCatalog['paginas']): ?><a class="procedure-link mt-0" rel="next" href="<?= tramites_publicos_escapar(tramites_publicos_url($tramiteFilters, $tramiteCatalog['pagina'] + 1, $tramiteDocumentState)) ?>">Siguiente</a><?php endif; ?>
+            </nav><?php endif; ?>
 		</div>
 	</section>
 

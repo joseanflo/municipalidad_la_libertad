@@ -1,0 +1,11 @@
+{
+    "name": "municipalidad-la-libertad/sitio",
+    "description": "Sitio institucional municipal",
+    "type": "project",
+    "require": {
+        "php": "^8.2",
+        "ext-openssl": "*",
+        "phpmailer/phpmailer": "^7.0"
+    },
+    "config": { "allow-plugins": {} }
+}

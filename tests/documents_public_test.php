@@ -3,6 +3,8 @@
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__) . '/includes/documents_public.php';
+// El renderizador aislado de Servicios retira los require de la plantilla.
+require_once dirname(__DIR__) . '/includes/tramites_public.php';
 function verify(bool $condition, string $label): void {
     if (!$condition) throw new RuntimeException('FALLO: ' . $label);
     echo 'OK: ', $label, PHP_EOL;

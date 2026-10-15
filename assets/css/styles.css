@@ -654,3 +654,11 @@ html.documents-anchor-navigation, html:has(.services-page #documentos-requisitos
 @media (max-width: 767.98px) {
     .services-page .service-access-section .row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Catálogo y detalle de Trámites: sin afectar Documentos ni tarjetas compartidas. */
+.services-page #tramites .tramites-search-button { flex: 0 0 auto; padding: 0; background: transparent; border: 0; line-height: 1; }
+.services-page #tramites .tramites-search-button:focus-visible { outline: 2px solid var(--color-green-700); outline-offset: 4px; }
+.services-page #tramites .procedure-card, .tramite-detail-page .procedure-card, .tramite-detail-page .internal-hero-title { overflow-wrap: anywhere; }
+.tramite-detail-page .procedure-card h2 { margin: 0 0 1rem; color: var(--color-green-950); font-size: 1.45rem; }
+.tramite-detail-page .tramite-detail-text { line-height: 1.7; }
+html:has(.services-page #tramites:target) { scroll-behavior: auto; }

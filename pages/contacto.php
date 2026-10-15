@@ -1,4 +1,9 @@
-<?php require_once __DIR__ . '/../includes/header.php'; ?>
+<?php
+require_once __DIR__ . '/../includes/contact_form.php';
+try { [$contactIssued, $contactNotice] = contacto_iniciar(); }
+catch (Throwable) { http_response_code(503); $contactIssued = ['token' => '']; $contactNotice = ['error', 'El formulario no está disponible temporalmente.']; }
+require_once __DIR__ . '/../includes/header.php';
+?>
 
 <main id="contenido-principal" class="contact-page">
 	<section class="internal-hero" aria-labelledby="contact-title">
@@ -37,27 +42,30 @@
 							<p class="section-label">Formulario de contacto</p>
 							<h2 id="contact-form-title">Envíenos un mensaje</h2>
 						</div>
-						<form class="contact-form">
+						<?php if ($contactNotice): ?><div class="alert <?= $contactNotice[0] === 'success' ? 'alert-success' : 'alert-warning' ?>" role="status"><?= htmlspecialchars($contactNotice[1], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+						<form class="contact-form" method="post" action="contacto.php#contact-form-title">
+							<input type="hidden" name="csrf" value="<?= htmlspecialchars($contactIssued['token'], ENT_QUOTES, 'UTF-8') ?>">
+							<div hidden aria-hidden="true"><label for="contact-website">Deje este campo vacío</label><input id="contact-website" name="sitio_web" type="text" value="" tabindex="-1" autocomplete="off"></div>
 							<div class="row g-4">
 								<div class="col-md-6">
 									<label for="contact-name">Nombre completo</label>
-									<input id="contact-name" name="nombre" type="text" autocomplete="name" required>
+									<input id="contact-name" name="nombre" type="text" autocomplete="name" minlength="2" maxlength="150" required>
 								</div>
 								<div class="col-md-6">
 									<label for="contact-email">Correo electrónico</label>
-									<input id="contact-email" name="correo" type="email" autocomplete="email" required>
+									<input id="contact-email" name="correo" type="email" autocomplete="email" maxlength="190" required>
 								</div>
 								<div class="col-12">
 									<label for="contact-subject">Asunto</label>
-									<input id="contact-subject" name="asunto" type="text" required>
+									<input id="contact-subject" name="asunto" type="text" minlength="3" maxlength="200" required>
 								</div>
 								<div class="col-12">
 									<label for="contact-message">Mensaje</label>
-									<textarea id="contact-message" name="mensaje" rows="6" required></textarea>
+									<textarea id="contact-message" name="mensaje" rows="6" minlength="10" maxlength="5000" required></textarea>
 								</div>
 								<div class="col-12 contact-form-actions">
-									<button class="btn btn-primary-custom" type="button">Enviar mensaje <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-									<span>El procesamiento del formulario estará disponible próximamente.</span>
+									<button class="btn btn-primary-custom" type="submit">Enviar mensaje <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+									<span>Modo de prueba: no se enviarán correos reales. No incluya información confidencial.</span>
 								</div>
 							</div>
 						</form>
