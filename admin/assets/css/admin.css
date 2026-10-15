@@ -1313,3 +1313,34 @@ a.nav-item:hover {
         font-size: 26px;
     }
 }
+/* Bandeja privada de Contacto: reglas limitadas al módulo. */
+.mensajes-module select { width: 100%; min-height: 42px; padding: 9px 11px; color: var(--ink-900); background: var(--white); border: 1px solid #cfd5ce; border-radius: 3px; font: inherit; font-size: 13px; }
+.mensajes-module select:focus { border-color: var(--green-700); }
+.mensajes-module .mensajes-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 0; }
+.mensajes-module dt { color: var(--ink-500); font-size: 12px; font-weight: 650; }
+.mensajes-module dd { margin: 6px 0 0; overflow-wrap: anywhere; }
+.mensajes-module .mensajes-body { line-height: 1.7; }
+.mensajes-module .mensajes-table td { overflow-wrap: anywhere; max-width: 260px; }
+@media (max-width: 620px) {
+    .mensajes-module .mensajes-details { grid-template-columns: minmax(0, 1fr); }
+    .mensajes-module .mensajes-table { min-width: 0; }
+    .mensajes-module .mensajes-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .mensajes-module .mensajes-table tbody, .mensajes-module .mensajes-table tr, .mensajes-module .mensajes-table td { display: block; width: 100%; max-width: none; }
+    .mensajes-module .mensajes-table tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .mensajes-module .mensajes-table td { padding: 6px 15px; border: 0; }
+    .mensajes-module .mensajes-table td::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--ink-500); font-size: 10px; font-weight: 700; }
+}
+/* Notificaciones internas: sin datos personales ni componentes externos. */
+.admin-message-bell { display: inline-flex; min-width: 38px; min-height: 38px; align-items: center; justify-content: center; gap: 5px; padding: 7px; color: var(--ink-500); background: var(--white); border: 1px solid var(--line); border-radius: 4px; text-decoration: none; flex-shrink: 0; }
+.admin-message-bell[data-has-new="1"] { color: var(--green-900); }
+.admin-message-bell:focus-visible { outline: 2px solid var(--green-700); outline-offset: 3px; }
+.admin-message-badge { display: inline-flex; min-width: 19px; min-height: 19px; padding: 2px 5px; align-items: center; justify-content: center; background: #e7f1e8; color: var(--green-900); border-radius: 9px; font-size: 10px; font-weight: 700; line-height: 1.2; flex-shrink: 0; }
+.admin-message-badge[hidden] { display: none; }
+.nav-item .admin-message-badge { margin-left: auto; }
+.admin-message-summary { margin-top: 18px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; }
+.admin-message-summary p { margin: 0; color: var(--ink-700); font-size: 13px; }
+@media (max-width: 620px) {
+    .admin-page[data-message-notifications-url] .account-copy { min-width: 0; }
+    .admin-page[data-message-notifications-url] .account-name { max-width: 76px; }
+    .admin-page[data-message-notifications-url] .account-area { gap: 8px; }
+}

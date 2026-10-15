@@ -1,33 +1,17 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/contact_mailer.php';
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/contact_repository.php';
 require_once __DIR__ . '/contact_rate_limit.php';
 
-function contacto_validar(array $post): array
-{
-    $data = [];
-    foreach (['nombre' => [2,150], 'correo' => [3,190], 'asunto' => [3,200], 'mensaje' => [10,5000]] as $key => [$min,$max]) {
-        $value = $post[$key] ?? null;
-        if (!is_string($value) || strlen($value) > $max * 4 || preg_match('//u', $value) !== 1) throw new InvalidArgumentException('Revise los campos y sus longitudes.');
-        // Validar antes de trim para no ocultar intentos de inyección de cabeceras.
-        $pattern = $key === 'mensaje' ? '/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/' : '/[\x00-\x1f\x7f]/';
-        if (preg_match($pattern, $value)) throw new InvalidArgumentException('Los campos contienen caracteres no permitidos.');
-        $value = trim(str_replace(["\r\n", "\r"], "\n", $value));
-        $length = preg_match_all('/./us', $value);
-        if ($length < $min || $length > $max) throw new InvalidArgumentException('Revise los campos y sus longitudes.');
-        $data[$key] = $value;
-    }
-    if (strlen($data['correo']) > 190 || !filter_var($data['correo'], FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('Ingrese un correo electrónico válido.');
-    return $data;
-}
-
-function contacto_procesar(array $post, array $issued, string $directory, string $ip, string $session, int $now, ?callable $transport = null): array
+/** $issued solo guarda metadatos; nunca contenido, correo ni nombre del ciudadano. */
+function contacto_procesar(array $post, array &$issued, string $directory, string $ip, string $session, int $now, ?callable $persist = null): array
 {
     try {
-        contacto_mail_config();
         $token = $post['csrf'] ?? null;
         if (!is_string($token) || !is_string($issued['token'] ?? null) || !hash_equals($issued['token'], $token)
-            || !is_int($issued['time'] ?? null) || $now - $issued['time'] > 3600 || $now < $issued['time']) {
+            || !is_int($issued['time'] ?? null) || $now - $issued['time'] > 3600 || $now < $issued['time']
+            || !is_string($issued['key'] ?? null) || preg_match('/\A[a-f0-9]{64}\z/', $issued['key']) !== 1) {
             return ['error', 'El formulario venció o no es válido. Recargue la página e inténtelo nuevamente.'];
         }
         if (!isset($post['sitio_web']) || !is_string($post['sitio_web']) || $post['sitio_web'] !== '' || $now - $issued['time'] < 3) {
@@ -35,14 +19,27 @@ function contacto_procesar(array $post, array $issued, string $directory, string
         }
         try { $data = contacto_validar($post); }
         catch (InvalidArgumentException $e) { return ['error', $e->getMessage()]; }
-        $reservation = contacto_reservar($directory, $ip, $session, $token, $now);
-        if ($reservation === 'duplicate') return ['error', 'Este envío ya fue procesado. No se volvió a enviar.'];
-        if ($reservation === 'limited') return ['error', 'Se alcanzó el límite temporal de envíos. Inténtelo más tarde.'];
-        $result = ($transport ?? 'contacto_transporte_simulado')(contacto_sobre($data));
-        if ($result !== 'accepted') return ['error', 'No se pudo confirmar la aceptación del mensaje. No se reintentará automáticamente.'];
-        return ['success', 'Prueba aceptada: no se envió ningún correo real a la Municipalidad.'];
+        $fingerprint = hash_hmac('sha256', json_encode($data, JSON_THROW_ON_ERROR), $issued['key']);
+        $accepted = ['success', 'Su mensaje fue recibido correctamente por la Municipalidad.'];
+        // Solo reutilizar una confirmación obtenida tras persistencia satisfactoria en esta sesión.
+        if (($issued['done'] ?? false) === true) {
+            return is_string($issued['fingerprint'] ?? null) && hash_equals($issued['fingerprint'], $fingerprint)
+                ? $accepted : ['error', 'Este formulario ya fue utilizado. Recargue la página para una nueva consulta.'];
+        }
+        // Cada intento de persistencia consume cuota, incluidos los reintentos tras un error.
+        // La reserva antispam no equivale a recepción ni sustituye la clave única en MariaDB.
+        $reservation = contacto_reservar($directory, $ip, $session, bin2hex(random_bytes(32)), $now);
+        if ($reservation !== 'reserved') return ['error', 'Se alcanzó el límite temporal de envíos. Inténtelo más tarde.'];
+        $result = $persist !== null ? $persist($data, $issued['key'])
+            : contacto_repositorio_insertar(obtener_conexion(), $data, $issued['key']);
+        if (!is_array($result) || !is_int($result['id'] ?? null) || $result['id'] < 1 || !is_bool($result['creado'] ?? null)) {
+            throw new RuntimeException('Persistencia no confirmada.');
+        }
+        $issued['done'] = true;
+        $issued['fingerprint'] = $fingerprint;
+        return $accepted;
     } catch (Throwable) {
-        return ['error', 'El servicio no está disponible o no pudo confirmar el envío. No se reintentará automáticamente.'];
+        return ['error', 'No se pudo confirmar la recepción de su mensaje. Inténtelo nuevamente con los mismos datos. No se reintentará automáticamente.'];
     }
 }
 
@@ -58,23 +55,42 @@ function contacto_iniciar(): array
     header('Referrer-Policy: same-origin');
     $notice = $_SESSION['contact_notice'] ?? null;
     unset($_SESSION['contact_notice']);
+    $now = time();
+    $_SESSION['contact_recent'] ??= [];
+    foreach ($_SESSION['contact_recent'] as $token => $meta) {
+        if ($now - ($meta['time'] ?? 0) > 3600) unset($_SESSION['contact_recent'][$token]);
+    }
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($method === 'POST') {
         try {
             if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 32768 || !empty($_FILES)) {
                 $notice = ['error', 'El formulario supera el tamaño permitido o contiene archivos no admitidos.'];
             } else {
-                $notice = contacto_procesar($_POST, $_SESSION['contact_issued'] ?? [], contacto_directorio_privado(), (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'), session_id(), time());
+                $token = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
+                $slot = 'contact_issued';
+                if (isset($_SESSION['contact_recent'][$token])) {
+                    $issued =& $_SESSION['contact_recent'][$token];
+                } else {
+                    $_SESSION[$slot] ??= [];
+                    $issued =& $_SESSION[$slot];
+                }
+                $notice = contacto_procesar($_POST, $issued, contacto_directorio_privado(), (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'), session_id(), $now);
+                unset($issued);
             }
         } catch (Throwable) { $notice = ['error', 'El servicio no está disponible. Inténtelo más tarde.']; }
         $_SESSION['contact_notice'] = $notice;
-        unset($_SESSION['contact_issued']);
+        // Conservar la clave tras error: una respuesta perdida nunca obliga a inventar otro envío.
         session_write_close();
         header('Location: contacto.php#contact-form-title', true, 303);
         exit;
     }
     if ($method !== 'GET') { header('Allow: GET, POST'); http_response_code(405); session_write_close(); exit; }
-    $_SESSION['contact_issued'] = ['token' => bin2hex(random_bytes(32)), 'time' => time()];
+    $current = $_SESSION['contact_issued'] ?? [];
+    if (!isset($current['token'], $current['time'], $current['key']) || $now - $current['time'] > 3600 || $now < $current['time'] || ($current['done'] ?? false)) {
+        if (($current['done'] ?? false) && $now - $current['time'] <= 3600) $_SESSION['contact_recent'][$current['token']] = $current;
+        while (count($_SESSION['contact_recent']) > 5) array_shift($_SESSION['contact_recent']);
+        $_SESSION['contact_issued'] = ['token' => bin2hex(random_bytes(32)), 'time' => $now, 'key' => contacto_repositorio_clave()];
+    }
     $issued = $_SESSION['contact_issued'];
     session_write_close();
     return [$issued, $notice];

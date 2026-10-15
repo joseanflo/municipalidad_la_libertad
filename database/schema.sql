@@ -257,18 +257,21 @@ COMMENT='Ubicaciones del sitio donde se muestra una publicación de Facebook';
 
 CREATE TABLE IF NOT EXISTS mensajes_contacto (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    envio_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
     atendido_por BIGINT UNSIGNED NULL,
     nombre_completo VARCHAR(150) NOT NULL,
     correo VARCHAR(190) NOT NULL,
     asunto VARCHAR(255) NOT NULL,
     mensaje TEXT NOT NULL,
     estado VARCHAR(30) NOT NULL DEFAULT 'nuevo',
+    revision BIGINT UNSIGNED NOT NULL DEFAULT 0,
     fecha_recepcion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     atendido_at DATETIME NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_mensajes_contacto_estado (estado, fecha_recepcion),
+    UNIQUE KEY uq_mensajes_contacto_envio (envio_hash),
     KEY idx_mensajes_contacto_atendido_por (atendido_por),
     CONSTRAINT fk_mensajes_contacto_atendido_por
         FOREIGN KEY (atendido_por) REFERENCES usuarios (id)

@@ -46,6 +46,7 @@ require __DIR__ . '/includes/header.php';
     <p class="eyebrow">Alcaldía Municipal · La Libertad, Comayagua</p>
     <h1 id="welcome-title">Panel administrativo</h1>
     <p class="welcome-copy">Gestione desde aquí el contenido del Portal Municipal.</p>
+    <?php if($adminMessageNotificationsEnabled): ?><div class="admin-message-summary"><p data-message-new-summary><?= admin_escapar(admin_notificaciones_resumen($adminMessageNewCount)) ?></p><a class="admin-button" href="<?= admin_escapar($adminMessageNewUrl) ?>">Ver mensajes nuevos</a></div><?php endif; ?>
 </section>
 
 <section class="dashboard-section" aria-labelledby="dashboard-title">

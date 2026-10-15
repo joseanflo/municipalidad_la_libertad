@@ -22,5 +22,5 @@ desktop.ini
 /uploads/noticias/*
 !/uploads/noticias/.htaccess
 !/uploads/noticias/index.html
-# Dependencias Composer; versionar manifiesto y lock cuando exista.
+# Exclusión preventiva de dependencias locales.
 /vendor/

@@ -65,7 +65,7 @@ require_once __DIR__ . '/../includes/header.php';
 								</div>
 								<div class="col-12 contact-form-actions">
 									<button class="btn btn-primary-custom" type="submit">Enviar mensaje <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-									<span>Modo de prueba: no se enviarán correos reales. No incluya información confidencial.</span>
+									<span>Su consulta será recibida por la Municipalidad. No incluya información confidencial.</span>
 								</div>
 							</div>
 						</form>
