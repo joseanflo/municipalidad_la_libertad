@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/login_security.php';
 
 $error = false;
 
@@ -13,29 +14,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!admin_validar_csrf($csrfToken)) {
         $error = true;
-    } elseif (filter_var($email, FILTER_VALIDATE_EMAIL) === false || $password === '') {
+    } elseif (strlen($email)>190 || filter_var($email, FILTER_VALIDATE_EMAIL) === false || $password === '' || strlen($password)>4096) {
         $error = true;
     } else {
         try {
+            $directory = admin_login_directorio();
+            $ip = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+            $reservation = admin_login_estado($directory,$ip,$email,time());
+            if ($reservation === null) throw new RuntimeException('Intentos temporalmente limitados.');
             $pdo = obtener_conexion();
             $statement = $pdo->prepare(
-                'SELECT u.id, u.nombre, u.correo, u.password_hash, u.estado, r.nombre AS rol '
+                'SELECT u.id, u.nombre, u.correo, u.password_hash, u.estado, u.auth_version, r.nombre AS rol '
                 . 'FROM usuarios u INNER JOIN roles r ON r.id = u.rol_id '
                 . 'WHERE u.correo = :correo LIMIT 1'
             );
             $statement->execute(['correo' => $email]);
             $user = $statement->fetch();
+            // Hash público ficticio: reduce diferencias de trabajo para correos inexistentes/inactivos.
+            $dummy = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
+            $verified = password_verify($password, is_array($user) ? $user['password_hash'] : $dummy);
 
             if (
                 is_array($user)
                 && $user['estado'] === 'activo'
-                && password_verify($password, $user['password_hash'])
+                && $verified
             ) {
-                session_regenerate_id(true);
-                $_SESSION = [
-                    'admin_user_id' => (int) $user['id'],
-                    'admin_csrf_token' => bin2hex(random_bytes(32)),
-                ];
+                admin_login_estado($directory,$ip,$email,time(),$reservation);
+                $authenticated = admin_auth_sesion_nueva((int)$user['id'],$user['auth_version'],time());
+                if (!@session_regenerate_id(true)) throw new RuntimeException('Sesión no confirmada.');
+                admin_auth_registrar_acceso($pdo, $user, $authenticated['admin_started_at']);
+                $_SESSION = $authenticated;
                 header('Location: index.php', true, 303);
                 exit;
             }
@@ -46,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = true;
     }
 }
+$passwordNotice=admin_sesion_consumir('usuarios_password_aviso');
 ?>
 <!doctype html>
 <html lang="es">
@@ -71,6 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <section class="login-panel" aria-labelledby="login-title">
             <h1 id="login-title">Acceso administrativo</h1>
             <p class="login-intro">Ingresa con tu cuenta institucional para continuar.</p>
+            <?php if(is_string($passwordNotice)): ?><p class="admin-alert" role="status"><?= admin_escapar($passwordNotice) ?></p><?php endif; ?>
         <?php if ($error): ?>
             <p class="login-error" role="alert">No se pudo iniciar sesión. Verifica los datos e intenta nuevamente.</p>
         <?php endif; ?>

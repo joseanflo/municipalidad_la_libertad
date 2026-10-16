@@ -4,7 +4,7 @@ $adminBasePath='../';$GLOBALS['adminBasePath']=$adminBasePath;$activePage='mensa
 require_once dirname(__DIR__,2).'/includes/auth.php';
 require_once __DIR__.'/functions.php';
 header('Cache-Control: no-store, private');header('Referrer-Policy: no-referrer');header('X-Robots-Tag: noindex, nofollow');
-try{$pdo=obtener_conexion();$user=admin_exigir_usuario($pdo);}
+try{$pdo=obtener_conexion();$user=admin_exigir_usuario($pdo,$adminAuthHumanActivity??true);}
 catch(Throwable){http_response_code(503);exit('Servicio temporalmente no disponible.');}
 try{mensajes_exigir_rol($user);}catch(DomainException){http_response_code(403);exit('No tienes permisos para gestionar mensajes.');}
 function mensajes_metodo(array $allowed):void{if(!in_array($_SERVER['REQUEST_METHOD']??'',$allowed,true)){header('Allow: '.implode(', ',$allowed));http_response_code(405);exit('Método no permitido.');}}

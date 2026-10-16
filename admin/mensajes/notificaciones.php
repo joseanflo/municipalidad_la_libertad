@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+$adminAuthHumanActivity = false; // El sondeo automático no prolonga una sesión inactiva.
 require_once __DIR__.'/includes/common.php';
 mensajes_metodo(['GET']);
 require_once dirname(__DIR__).'/includes/message_notifications.php';

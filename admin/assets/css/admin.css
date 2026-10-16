@@ -1339,6 +1339,19 @@ a.nav-item:hover {
 .nav-item .admin-message-badge { margin-left: auto; }
 .admin-message-summary { margin-top: 18px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; }
 .admin-message-summary p { margin: 0; color: var(--ink-700); font-size: 13px; }
+.usuarios-module .usuarios-table { min-width: 0; width: 100%; table-layout: fixed; }
+.usuarios-module .usuarios-table td { overflow-wrap: anywhere; }
+.usuarios-module .usuarios-account-summary { overflow-wrap: anywhere; }
+.usuarios-module .usuarios-table [data-label="Acciones"] .admin-button { max-width: 100%; margin: 3px 0; white-space: normal; text-align: center; }
+.usuarios-module .project-field select { width: 100%; min-height: 42px; padding: 9px 11px; color: var(--ink-900); background: var(--white); border: 1px solid #cfd5ce; border-radius: 3px; font: inherit; font-size: 13px; }
+.usuarios-module .project-field select:focus { border-color: var(--green-700); }
+@media (max-width: 900px) {
+    .usuarios-module .usuarios-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .usuarios-module .usuarios-table tbody, .usuarios-module .usuarios-table tr, .usuarios-module .usuarios-table td { display: block; width: 100%; }
+    .usuarios-module .usuarios-table tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .usuarios-module .usuarios-table td { padding: 6px 15px; border: 0; }
+    .usuarios-module .usuarios-table td::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--ink-500); font-size: 10px; font-weight: 700; }
+}
 @media (max-width: 620px) {
     .admin-page[data-message-notifications-url] .account-copy { min-width: 0; }
     .admin-page[data-message-notifications-url] .account-name { max-width: 76px; }

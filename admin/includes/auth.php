@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/config/database.php';
+require_once __DIR__ . '/auth_policy.php';
 
 function admin_iniciar_sesion(): void
 {
@@ -23,7 +24,10 @@ function admin_iniciar_sesion(): void
         'samesite' => 'Lax',
     ]);
 
-    session_start();
+    if (!@session_start()) {
+        http_response_code(503);
+        exit('Servicio temporalmente no disponible.');
+    }
 }
 
 function admin_token_csrf(): string
@@ -116,7 +120,7 @@ function admin_destruir_sesion(): void
     session_destroy();
 }
 
-function admin_exigir_usuario(PDO $pdo): array
+function admin_exigir_usuario(PDO $pdo, bool $actividadHumana = true): array
 {
     admin_iniciar_sesion();
 
@@ -126,9 +130,16 @@ function admin_exigir_usuario(PDO $pdo): array
         exit;
     }
 
+    $now = time();
+    if (!admin_auth_tiempo_valido($_SESSION, $now)) {
+        admin_destruir_sesion();
+        header('Location: ' . (string) ($GLOBALS['adminBasePath'] ?? '') . 'login.php', true, 303);
+        exit;
+    }
+
     try {
         $statement = $pdo->prepare(
-            'SELECT u.id, u.nombre, u.correo, r.nombre AS rol '
+            'SELECT u.id, u.nombre, u.correo, u.auth_version, r.nombre AS rol '
             . 'FROM usuarios u INNER JOIN roles r ON r.id = u.rol_id '
             . 'WHERE u.id = :id AND u.estado = :estado LIMIT 1'
         );
@@ -139,12 +150,14 @@ function admin_exigir_usuario(PDO $pdo): array
         exit('Servicio temporalmente no disponible.');
     }
 
-    if (!is_array($user)) {
+    if (!is_array($user) || admin_auth_version($user['auth_version'] ?? null) === null
+        || admin_auth_version($user['auth_version']) !== admin_auth_version($_SESSION['admin_auth_version'])) {
         admin_destruir_sesion();
         header('Location: ' . (string) ($GLOBALS['adminBasePath'] ?? '') . 'login.php', true, 303);
         exit;
     }
 
+    if ($actividadHumana) $_SESSION['admin_last_human_at'] = $now;
     admin_token_csrf();
     admin_cerrar_sesion();
 

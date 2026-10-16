@@ -32,6 +32,7 @@ if($a['action']==='setup'){
  $p->exec('CREATE DATABASE `'.$name.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
  try{
  putenv('DB_NAME='.$name);$db=obtener_conexion();foreach(['roles','usuarios','mensajes_contacto']as$t){$ddl=$p->query('SHOW CREATE TABLE `'.$t.'`')->fetch(PDO::FETCH_NUM)[1];if(str_contains($ddl,'`municipalidad_la_libertad`.'))throw new RuntimeException('Referencia externa');$db->exec($ddl);}
+ $userColumns=$db->query('SHOW COLUMNS FROM usuarios')->fetchAll(PDO::FETCH_COLUMN);if(!in_array('auth_version',$userColumns,true))$db->exec(file_get_contents($argv[1].'/database/migrations/20261016_usuarios_auth_version.sql'));
  $columns=$db->query('SHOW COLUMNS FROM mensajes_contacto')->fetchAll(PDO::FETCH_COLUMN);if(!in_array('revision',$columns,true))$db->exec(file_get_contents($argv[1].'/database/migrations/20261015_mensajes_revision.sql'));
  $db->exec("INSERT INTO roles(id,nombre)VALUES(1,'Administrador'),(2,'Editor'),(3,'Visitante')");
  $s=$db->prepare("INSERT INTO usuarios(id,rol_id,nombre,correo,password_hash,estado)VALUES(?,?,?,?,?,'activo')");foreach([1=>'admin',2=>'editor',3=>'visitante']as$id=>$label)$s->execute([$id,$id,'Usuario sintetico '.$label,$label.'@example.invalid',password_hash($a['password'],PASSWORD_DEFAULT)]);
@@ -42,6 +43,18 @@ if($a['action']==='setup'){
 }
 if($a['action']==='cleanup'){$p->exec('DROP DATABASE `'.$name.'`');$s=$p->prepare('SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME=?');$s->execute([$name]);echo json_encode(['removed'=>$s->fetchColumn()==0,'snapshot'=>snapshot($p),'alive'=>$p->query('SELECT 1')->fetchColumn()]);exit;}
 putenv('DB_NAME='.$name);$db=obtener_conexion();
+if($a['action']==='auth_version'){$db->beginTransaction();require $argv[1].'/admin/usuarios/includes/functions.php';usuarios_bloquear_cambio($db,1,2,'Editor','activo');usuarios_incrementar_auth_version($db,2);$db->commit();echo 'true';}
+if($a['action']==='auth_password'){$db->beginTransaction();require $argv[1].'/admin/usuarios/includes/functions.php';usuarios_bloquear_cambio($db,1,2,'Editor','activo');$s=$db->prepare('UPDATE usuarios SET password_hash=? WHERE id=2');$s->execute([usuarios_password_hash($a['password'])]);usuarios_incrementar_auth_version($db,2);$db->commit();echo 'true';}
+if($a['action']==='auth_state'){$db->beginTransaction();require $argv[1].'/admin/usuarios/includes/functions.php';usuarios_bloquear_cambio($db,1,2,'Editor',$a['state']);$s=$db->prepare('UPDATE usuarios SET estado=? WHERE id=2');$s->execute([$a['state']]);usuarios_incrementar_auth_version($db,2);$db->commit();echo 'true';}
+if($a['action']==='auth_session'){
+ if(!preg_match('/\A[a-zA-Z0-9,-]{16,128}\z/',$a['sid']))throw new RuntimeException();
+ session_name('MUNI_ADMIN_SESSID');session_save_path(__DIR__.'/sessions');session_id($a['sid']);session_start();
+ if($a['mode']==='past'){$_SESSION['admin_started_at']=time()-120;$_SESSION['admin_last_human_at']=time()-60;}
+ if($a['mode']==='idle'){$_SESSION['admin_started_at']=time()-3600;$_SESSION['admin_last_human_at']=time()-1800;}
+ if($a['mode']==='absolute'){$_SESSION['admin_started_at']=time()-43200;$_SESSION['admin_last_human_at']=time()-10;}
+ if($a['mode']==='legacy')unset($_SESSION['admin_auth_version']);
+ echo json_encode(['last'=>$_SESSION['admin_last_human_at']??null,'id'=>$_SESSION['admin_user_id']??null]);session_write_close();
+}
 if($a['action']==='row'){$s=$db->prepare('SELECT * FROM mensajes_contacto WHERE id=?');$s->execute([45]);echo json_encode($s->fetch());}
 if($a['action']==='row_id'){$s=$db->prepare('SELECT * FROM mensajes_contacto WHERE id=?');$s->execute([$a['id']]);echo json_encode($s->fetch());}
 if($a['action']==='count')echo json_encode($db->query('SELECT COUNT(*) FROM mensajes_contacto')->fetchColumn());
@@ -67,7 +80,7 @@ with tempfile.TemporaryDirectory(prefix='messages-http-') as temporary:
         # Facilita recuperar una limpieza si un ejecutor externo termina abruptamente la prueba.
         (folder/'owner.json').write_text(json.dumps({'database':env['MESSAGES_TEST_DB'],'source_snapshot':before['snapshot']}),encoding='utf-8')
         with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
-        server_env=env.copy();server_env['DB_NAME']=env['MESSAGES_TEST_DB'];server_env['CONTACT_STATE_DIR']=str(folder/'contact-state')
+        server_env=env.copy();server_env['DB_NAME']=env['MESSAGES_TEST_DB'];server_env['CONTACT_STATE_DIR']=str(folder/'contact-state');server_env['AUTH_STATE_DIR']=str(folder/'auth-state')
         server=subprocess.Popen([PHP,'-d','session.save_path='+str(sessions),'-S',f'127.0.0.1:{port}','-t',str(ROOT)],env=server_env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         base=f'http://127.0.0.1:{port}'
         admin,editor,visitor,anonymous=client(),client(),client(),client()
@@ -100,7 +113,7 @@ with tempfile.TemporaryDirectory(prefix='messages-http-') as temporary:
             assert request(c,'/admin/mensajes/notificaciones.php',{},method='POST')[0]==405
         for c in [admin,editor]:
             s,b,h=request(c,'/admin/mensajes/index.php');assert s==200 and b.count('href="ver.php?id=')==20 and 'no-store' in h['Cache-Control'] and 'noindex' in h['X-Robots-Tag']
-            assert 'Mensajes de contacto' in b and 'Usuarios' in b and '<img src=x onerror=alert(1)>' not in b
+            assert 'Mensajes de contacto' in b and ('usuarios/index.php' in b)==(c is admin) and '<img src=x onerror=alert(1)>' not in b
             s,b,_=request(c,'/admin/mensajes/index.php?pagina=3');assert s==200 and b.count('href="ver.php?id=')==5
             for q in ['persona45@','TEMP AISLADO 45','Prueba <img']:
                 s,b,_=request(c,'/admin/mensajes/index.php?'+urllib.parse.urlencode({'q':q}));assert s==200 and b.count('href="ver.php?id=')==1
@@ -224,6 +237,51 @@ catch(OutOfBoundsException){echo 'conflict';}
         assert sorted(out)==['conflict','deleted'] and db('count')==42
         notification(admin,41)
         print('PASS eliminar: revision obsoleta 409, cambios preservados, dos procesos concurrentes y una sola eliminacion')
+
+        # Seguridad de autenticación real: todas las cuentas y sesiones son fixtures aislados.
+        def sid(c):
+            jar=next(h.cookiejar for h in c.handlers if isinstance(h,urllib.request.HTTPCookieProcessor))
+            return next(k.value for k in jar if k.name=='MUNI_ADMIN_SESSID')
+        probe=client();login(probe,'editor')
+        past=db('auth_session',sid=sid(probe),mode='past')
+        assert request(probe,'/admin/mensajes/notificaciones.php')[0]==200
+        assert db('auth_session',sid=sid(probe),mode='read')['last']==past['last']
+        assert request(probe,'/admin/mensajes/index.php')[0]==200
+        assert db('auth_session',sid=sid(probe),mode='read')['last']>past['last']
+        for mode in ['idle','absolute','legacy']:
+            db('auth_session',sid=sid(probe),mode=mode)
+            assert request(probe,'/admin/mensajes/notificaciones.php')[0]==303
+            login(probe,'editor')
+        db('auth_version');assert request(probe,'/admin/mensajes/index.php')[0]==303
+        login(probe,'editor')
+        new_password=secrets.token_urlsafe(24)
+        db('auth_password',password=new_password);assert request(probe,'/admin/mensajes/index.php')[0]==303
+        s,b,_=request(probe,'/admin/login.php')
+        s,b,_=request(probe,'/admin/login.php',dict(csrf_token=csrf(b),correo='editor@example.invalid',contrasena=new_password));assert s==303
+        db('auth_password',password=password);assert request(probe,'/admin/mensajes/index.php')[0]==303
+        login(probe,'editor')
+        untouched=client();login(untouched,'editor')
+        db('auth_state',state='inactivo');assert request(probe,'/admin/mensajes/index.php')[0]==303
+        db('auth_state',state='activo');assert request(probe,'/admin/mensajes/index.php')[0]==303
+        assert request(untouched,'/admin/mensajes/index.php')[0]==303
+        login(probe,'editor');old_sid=sid(probe);login(probe,'admin');assert sid(probe)!=old_sid
+        assert 'Administrador' in request(probe,'/admin/mensajes/index.php')[1]
+        assert request(probe,'/admin/logout.php')[0]==400
+        s,b,_=request(probe,'/admin/index.php');token=csrf(b)
+        assert request(probe,'/admin/logout.php',dict(csrf_token='invalid'))[0]==400
+        assert request(probe,'/admin/logout.php',dict(csrf_token=token))[0]==303
+        assert request(probe,'/admin/mensajes/notificaciones.php')[0]==303
+        failed=client()
+        for i in range(8):
+            s,b,_=request(failed,'/admin/login.php');assert s==200
+            s,b,_=request(failed,'/admin/login.php',dict(csrf_token=csrf(b),correo='editor@example.invalid',contrasena='incorrecta-temporal'))
+            assert s==200 and 'No se pudo iniciar sesión.' in b
+        s,b,_=request(failed,'/admin/login.php')
+        s,b,_=request(failed,'/admin/login.php',dict(csrf_token=csrf(b),correo='editor@example.invalid',contrasena=password))
+        assert s==200 and 'No se pudo iniciar sesión.' in b
+        # Otro correo de la misma IP conserva acceso: no hay bloqueo global de la cuenta/IP por ocho errores.
+        login(failed,'admin')
+        print('PASS auth: login válido/inválido, versión revocada, cuenta inactiva, legado, caducidad, sondeo, logout y límite localizado')
 
         if '--preview' in sys.argv:
             flag=folder/'finish.flag'

@@ -36,7 +36,7 @@
             <span class="nav-label">Publicaciones de Facebook</span>
         </a>
         <a class="nav-item<?= ($activePage ?? '') === 'mensajes' ? ' is-active' : '' ?>" href="<?= admin_escapar((string) ($adminBasePath ?? '')) ?>mensajes/index.php?estado=nuevo"<?= ($activePage ?? '') === 'mensajes' ? ' aria-current="page"' : '' ?><?= !empty($adminMessageNotificationsEnabled)?' data-message-notification-link aria-label="'.admin_escapar($adminMessageLabel).'"':'' ?>><span class="nav-index" aria-hidden="true">MC</span><span class="nav-label">Mensajes de contacto</span><?php if(!empty($adminMessageNotificationsEnabled)):?><span class="admin-message-badge" data-message-new-count aria-hidden="true"<?= ($adminMessageNewCount??0)>0?'':' hidden' ?>><?= $adminMessageNewCount??'' ?></span><?php endif;?></a>
-        <span class="nav-item is-disabled" aria-disabled="true"><span class="nav-index" aria-hidden="true">US</span><span class="nav-label">Usuarios</span><span class="nav-soon">Próximo</span></span>
+        <?php if(($user['rol']??null)==='Administrador'): ?><a class="nav-item<?= ($activePage??'')==='usuarios'?' is-active':'' ?>" href="<?= admin_escapar((string)($adminBasePath??'')) ?>usuarios/index.php"<?= ($activePage??'')==='usuarios'?' aria-current="page"':'' ?>><span class="nav-index" aria-hidden="true">US</span><span class="nav-label">Usuarios</span></a><?php endif; ?>
     </nav>
 
     <div class="sidebar-bottom">
