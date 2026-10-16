@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/common.php';
+require_once dirname(__DIR__) . '/includes/edit_changes.php';
 
 if (
     $_SERVER['REQUEST_METHOD'] === 'POST'
@@ -25,12 +26,14 @@ if (
     }
 
     $cleanups = [];
+    $recoveryAttempted = false;
     try {
-        $pdo->beginTransaction();
+        if (!$pdo->beginTransaction()) throw new RuntimeException('No se pudo iniciar la operación.');
         $statement = $pdo->prepare('SELECT id FROM programas WHERE id = :id FOR UPDATE');
         $statement->execute(['id' => $programId]);
         if ($statement->fetch() === false) {
-            $pdo->rollBack();
+            $recoveryAttempted = true;
+            if (!admin_edicion_revertir($pdo)) throw new RuntimeException('No se pudo confirmar la recuperación.');
             programas_redirigir_con_mensaje('No se encontró el programa solicitado.');
         }
 
@@ -53,10 +56,12 @@ if (
             $cleanups[] = admin_archivos_preparar_limpieza($pdo, $fileId);
         }
 
-        $pdo->commit();
+        if (!$pdo->commit()) throw new RuntimeException('No se pudo confirmar la operación.');
     } catch (Throwable) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
+        $recovered = !$recoveryAttempted && admin_edicion_revertir($pdo);
+        if (!$recovered) {
+            http_response_code(503);
+            exit('No se pudo confirmar la operación ni su recuperación. Solicite revisión administrativa antes de reintentar.');
         }
 
         $restoreFailed = false;
@@ -72,7 +77,8 @@ if (
 
         $message = 'No se pudo eliminar el programa. La operación fue revertida.';
         if ($restoreFailed) {
-            $message .= ' Una imagen en cuarentena requiere revisión.';
+            http_response_code(503);
+            exit('La base de datos fue revertida, pero la recuperación de imágenes requiere revisión administrativa antes de reintentar.');
         }
         programas_redirigir_con_mensaje($message);
     }
@@ -124,27 +130,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Solicitud no válida.');
     }
 
+    $recoveryAttempted = false;
     try {
-        $pdo->beginTransaction();
+        if (!$pdo->beginTransaction()) throw new RuntimeException('No se pudo iniciar la operación.');
         $statement = $pdo->prepare('SELECT visible FROM programas WHERE id = :id FOR UPDATE');
         $statement->execute(['id' => $programId]);
         $program = $statement->fetch();
 
         if (!is_array($program)) {
-            $pdo->rollBack();
+            $recoveryAttempted = true;
+            if (!admin_edicion_revertir($pdo)) throw new RuntimeException('No se pudo confirmar la recuperación.');
             programas_redirigir_con_mensaje('No se encontró el programa solicitado.');
         }
 
         $visible = (int) $program['visible'] === 1 ? 0 : 1;
         $statement = $pdo->prepare('UPDATE programas SET visible = :visible WHERE id = :id');
         $statement->execute(['visible' => $visible, 'id' => $programId]);
-        $pdo->commit();
+        if (!$pdo->commit()) throw new RuntimeException('No se pudo confirmar la operación.');
         programas_redirigir_con_mensaje(
             $visible === 1 ? 'El programa ahora está visible.' : 'El programa dejó de estar visible.'
         );
     } catch (Throwable) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
+        $recovered = !$recoveryAttempted && admin_edicion_revertir($pdo);
+        if (!$recovered) {
+            http_response_code(503);
+            exit('No se pudo confirmar la operación ni su recuperación. Solicite revisión administrativa antes de reintentar.');
         }
         programas_redirigir_con_mensaje('No se pudo cambiar la visibilidad del programa.');
     }

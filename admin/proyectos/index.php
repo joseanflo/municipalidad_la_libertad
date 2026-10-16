@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/common.php';
+require_once dirname(__DIR__) . '/includes/edit_changes.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = is_string($_POST['accion'] ?? null) ? $_POST['accion'] : '';
@@ -25,12 +26,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $cleanups = [];
+        $recoveryAttempted = false;
         try {
-            $pdo->beginTransaction();
+            if (!$pdo->beginTransaction()) throw new RuntimeException('No se pudo iniciar la operación.');
             $statement = $pdo->prepare('SELECT id FROM proyectos WHERE id = :id FOR UPDATE');
             $statement->execute(['id' => $projectId]);
             if ($statement->fetch() === false) {
-                $pdo->rollBack();
+                $recoveryAttempted = true;
+                if (!admin_edicion_revertir($pdo)) throw new RuntimeException('No se pudo confirmar la recuperación.');
                 proyectos_redirigir_con_mensaje('No se encontró el proyecto solicitado.');
             }
 
@@ -53,10 +56,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $cleanups[] = proyectos_archivo_preparar_limpieza($pdo, $fileId);
             }
 
-            $pdo->commit();
+            if (!$pdo->commit()) throw new RuntimeException('No se pudo confirmar la operación.');
         } catch (Throwable) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
+            $recovered = !$recoveryAttempted && admin_edicion_revertir($pdo);
+            if (!$recovered) {
+                http_response_code(503);
+                exit('No se pudo confirmar la operación ni su recuperación. Solicite revisión administrativa antes de reintentar.');
             }
 
             $restoreFailed = false;
@@ -72,7 +77,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $message = 'No se pudo eliminar definitivamente el proyecto. La operación fue revertida.';
             if ($restoreFailed) {
-                $message .= ' Una imagen en cuarentena requiere revisión.';
+                http_response_code(503);
+                exit('La base de datos fue revertida, pero la recuperación de imágenes requiere revisión administrativa antes de reintentar.');
             }
             proyectos_redirigir_con_mensaje($message);
         }
@@ -123,27 +129,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Solicitud no válida.');
     }
 
+    $recoveryAttempted = false;
     try {
-        $pdo->beginTransaction();
+        if (!$pdo->beginTransaction()) throw new RuntimeException('No se pudo iniciar la operación.');
         $statement = $pdo->prepare('SELECT visible FROM proyectos WHERE id = :id FOR UPDATE');
         $statement->execute(['id' => $projectId]);
         $project = $statement->fetch();
 
         if (!is_array($project)) {
-            $pdo->rollBack();
+            $recoveryAttempted = true;
+            if (!admin_edicion_revertir($pdo)) throw new RuntimeException('No se pudo confirmar la recuperación.');
             proyectos_redirigir_con_mensaje('No se encontró el proyecto solicitado.');
         }
 
         $visible = (int) $project['visible'] === 1 ? 0 : 1;
         $statement = $pdo->prepare('UPDATE proyectos SET visible = :visible WHERE id = :id');
         $statement->execute(['visible' => $visible, 'id' => $projectId]);
-        $pdo->commit();
+        if (!$pdo->commit()) throw new RuntimeException('No se pudo confirmar la operación.');
         proyectos_redirigir_con_mensaje(
             $visible === 1 ? 'El proyecto ahora está visible.' : 'El proyecto dejó de estar visible.'
         );
     } catch (Throwable) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
+        $recovered = !$recoveryAttempted && admin_edicion_revertir($pdo);
+        if (!$recovered) {
+            http_response_code(503);
+            exit('No se pudo confirmar la operación ni su recuperación. Solicite revisión administrativa antes de reintentar.');
         }
         proyectos_redirigir_con_mensaje('No se pudo cambiar la visibilidad del proyecto.');
     }

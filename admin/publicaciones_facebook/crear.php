@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/common.php';
+require_once dirname(__DIR__) . '/includes/edit_changes.php';
 
 $values = [
     'url_publicacion' => '',
@@ -38,8 +39,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($errors === []) {
+        $recoveryAttempted = false;
         try {
-            $pdo->beginTransaction();
+            if (!$pdo->beginTransaction()) throw new RuntimeException('No se pudo iniciar la operación.');
             $statement = $pdo->prepare(
                 'INSERT INTO publicaciones_facebook '
                 . '(usuario_id, url_publicacion, titulo_descripcion, orden, visible) '
@@ -68,11 +70,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
             }
 
-            $pdo->commit();
+            if (!$pdo->commit()) throw new RuntimeException('No se pudo confirmar la operación.');
             publicaciones_facebook_redirigir_con_mensaje('La publicación se registró correctamente.');
         } catch (Throwable $exception) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
+            $recovered = !$recoveryAttempted && admin_edicion_revertir($pdo);
+            if (!$recovered) {
+                http_response_code(503);
+                exit('No se pudo confirmar la operación ni su recuperación. Solicite revisión administrativa antes de reintentar.');
             }
             if (publicaciones_facebook_es_conflicto_url($exception)) {
                 $errors['url_publicacion'] = 'Esa URL ya está registrada. Edita la publicación existente para cambiar sus ubicaciones.';

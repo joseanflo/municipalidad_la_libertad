@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/common.php';
+require_once dirname(__DIR__) . '/includes/edit_changes.php';
 
 if (
     $_SERVER['REQUEST_METHOD'] === 'POST'
@@ -24,14 +25,16 @@ if (
         exit('Solicitud no válida.');
     }
 
+    $recoveryAttempted = false;
     try {
-        $pdo->beginTransaction();
+        if (!$pdo->beginTransaction()) throw new RuntimeException('No se pudo iniciar la operación.');
         $statement = $pdo->prepare(
             'SELECT id FROM publicaciones_facebook WHERE id = :id FOR UPDATE'
         );
         $statement->execute(['id' => $publicationId]);
         if ($statement->fetch() === false) {
-            $pdo->rollBack();
+            $recoveryAttempted = true;
+            if (!admin_edicion_revertir($pdo)) throw new RuntimeException('No se pudo confirmar la recuperación.');
             publicaciones_facebook_redirigir_con_mensaje('No se encontró la publicación solicitada.');
         }
 
@@ -41,11 +44,13 @@ if (
             throw new RuntimeException('No se pudo eliminar la publicación.');
         }
 
-        $pdo->commit();
+        if (!$pdo->commit()) throw new RuntimeException('No se pudo confirmar la operación.');
         publicaciones_facebook_redirigir_con_mensaje('La publicación de Facebook fue eliminada del portal.');
     } catch (Throwable) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
+        $recovered = !$recoveryAttempted && admin_edicion_revertir($pdo);
+        if (!$recovered) {
+            http_response_code(503);
+            exit('No se pudo confirmar la operación ni su recuperación. Solicite revisión administrativa antes de reintentar.');
         }
         publicaciones_facebook_redirigir_con_mensaje(
             'No se pudo eliminar la publicación de Facebook. La operación fue revertida.'
@@ -68,8 +73,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Solicitud no válida.');
     }
 
+    $recoveryAttempted = false;
     try {
-        $pdo->beginTransaction();
+        if (!$pdo->beginTransaction()) throw new RuntimeException('No se pudo iniciar la operación.');
         $statement = $pdo->prepare(
             'SELECT visible FROM publicaciones_facebook WHERE id = :id FOR UPDATE'
         );
@@ -77,7 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $publication = $statement->fetch();
 
         if (!is_array($publication)) {
-            $pdo->rollBack();
+            $recoveryAttempted = true;
+            if (!admin_edicion_revertir($pdo)) throw new RuntimeException('No se pudo confirmar la recuperación.');
             publicaciones_facebook_redirigir_con_mensaje('No se encontró la publicación solicitada.');
         }
 
@@ -86,13 +93,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'UPDATE publicaciones_facebook SET visible = :visible WHERE id = :id'
         );
         $statement->execute(['visible' => $visible, 'id' => $publicationId]);
-        $pdo->commit();
+        if (!$pdo->commit()) throw new RuntimeException('No se pudo confirmar la operación.');
         publicaciones_facebook_redirigir_con_mensaje(
             $visible === 1 ? 'La publicación ahora está visible.' : 'La publicación quedó oculta.'
         );
     } catch (Throwable) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
+        $recovered = !$recoveryAttempted && admin_edicion_revertir($pdo);
+        if (!$recovered) {
+            http_response_code(503);
+            exit('No se pudo confirmar la operación ni su recuperación. Solicite revisión administrativa antes de reintentar.');
         }
         publicaciones_facebook_redirigir_con_mensaje('No se pudo cambiar la visibilidad de la publicación.');
     }
