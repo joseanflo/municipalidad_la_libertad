@@ -66,6 +66,14 @@ function mensajes_url(array $filters, int $page): string
     return 'index.php'.($params===[]?'':'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986));
 }
 
+/** Destino local construido únicamente con filtros validados; nunca recibe una URL externa. */
+function mensajes_detalle_url(int $id, array $filters): string
+{
+    $list = mensajes_url($filters, $filters['pagina']);
+    $query = strpos($list, '?');
+    return 'ver.php?id='.$id.($query === false ? '' : '&'.substr($list, $query + 1));
+}
+
 function mensajes_listar(PDO $pdo, array $filters, array $user): array
 {
     mensajes_exigir_rol($user);

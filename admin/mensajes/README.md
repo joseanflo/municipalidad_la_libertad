@@ -36,7 +36,9 @@ No se añaden dependencias de correo ni cambios funcionales en otros módulos. E
 
 `admin/includes/message_notifications.php` comparte un COUNT por estado `nuevo` entre menú, cabecera e inicio, con la conexión PDO autenticada existente y caché WeakMap limitada a la petición. Usa el índice existente por estado/fecha y no recupera contenido personal. Cuando el listado ya cuenta exclusivamente nuevos sin otros filtros, la cabecera reutiliza ese total. No hay tabla de notificaciones ni lectura por usuario: es el número global de mensajes en estado Nuevo; abrir un mensaje no lo reduce.
 
-La campanita, el indicador del menú y el enlace del resumen dirigen a `mensajes/index.php?estado=nuevo` usando el prefijo administrativo existente. Con cero no se muestra badge y el inicio informa discretamente que no hay mensajes nuevos. Un error se representa como conteo no disponible, nunca como cero. Los roles ajenos no reciben indicadores.
+El acceso general «Mensajes de contacto» del menú abre todos los estados, sin filtros. El detalle conserva búsqueda, estado, fechas y página al guardar y volver. Si se eligió explícitamente un estado, un mensaje que deja de cumplirlo no aparece en esa vista filtrada, pero continúa en la bandeja general y puede buscarse allí. Cambiar el estado nunca elimina ni archiva el registro.
+
+La campanita y el enlace del resumen dirigen a `mensajes/index.php?estado=nuevo` usando el prefijo administrativo existente. Con cero no se muestra badge y el inicio informa discretamente que no hay mensajes nuevos. Un error se representa como conteo no disponible, nunca como cero. Los roles ajenos no reciben indicadores.
 
 El endpoint `admin/mensajes/notificaciones.php` reutiliza el bootstrap autenticado del módulo, exige Administrador/Editor y GET, no permite escrituras y devuelve únicamente JSON `{"nuevos":N}`. Mantiene no-store/private, noindex y no-referrer. Sin sesión válida se aplica la redirección interna de autenticación existente; los roles no permitidos reciben 403. Un fallo de consulta devuelve 503 sin detalles. No hay CORS abierto ni acceso anónimo.
 

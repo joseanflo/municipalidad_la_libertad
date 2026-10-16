@@ -139,6 +139,27 @@ with tempfile.TemporaryDirectory(prefix='messages-http-') as temporary:
         assert post(editor,'atendido',1,atendido_por='1')[0]==303
         row=db('row');assert row['atendido_por']==2 and row['atendido_at'] is not None and row['revision']==2
         assert post(admin,'atendido',2,ta)[0]==303 and db('row')==row
+        # La bandeja general y su búsqueda incluyen atendidos para ambos roles.
+        for c in [admin,editor]:
+            s,b,_=request(c,'/admin/mensajes/index.php?q=TEMP+AISLADO+45')
+            assert s==200 and 'ver.php?id=45' in b and 'Atendido' in b
+            assert re.search(r'href="[^"]*mensajes/index.php"',b)
+            assert 'ver.php?id=45' not in request(c,'/admin/mensajes/index.php?estado=nuevo&q=TEMP+AISLADO+45')[1]
+            assert 'ver.php?id=45' in request(c,'/admin/mensajes/index.php?estado=atendido&q=TEMP+AISLADO+45')[1]
+        # Cerrar e iniciar sesión no cambia la visibilidad ni la persistencia.
+        assert request(editor,'/admin/logout.php',dict(csrf_token=te))[0]==303
+        login(editor,'editor')
+        s,b,_=request(editor,'/admin/mensajes/index.php?q=TEMP+AISLADO+45')
+        assert s==200 and 'ver.php?id=45' in b and 'Atendido' in b
+        context=urllib.parse.urlencode(dict(q='TEMP AISLADO 45',estado='atendido',desde='2026-10-01',hasta='2026-10-01',pagina='2'),quote_via=urllib.parse.quote)
+        detail='/admin/mensajes/ver.php?id=45&'+context
+        s,b,_=request(editor,detail);te=csrf(b)
+        assert s==200 and 'Volver a mensajes' in b and 'pagina=2' in b
+        s,_,h=request(editor,detail,dict(csrf_token=te,accion='estado',estado='atendido',revision='2'))
+        assert s==303 and h['Location']=='ver.php?id=45&'+context and db('row')==row
+        s,b,_=request(editor,'/admin/mensajes/ver.php?id=45');te=csrf(b)
+        print('PASS atendidos persistentes: búsqueda global, filtros explícitos, logout/login y navegación conservada')
+
         assert post(editor,'en_seguimiento',2)[0]==303
         row=db('row');assert row['atendido_por'] is None and row['atendido_at'] is None and row['revision']==3
         assert post(admin,'nuevo',3,ta)[0]==303

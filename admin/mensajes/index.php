@@ -26,7 +26,7 @@ $pageTitle='Mensajes de contacto';require dirname(__DIR__).'/includes/header.php
     <?php else:?>
     <div class="project-table-wrap"><table class="project-table mensajes-table"><thead><tr><th scope="col">Remitente</th><th scope="col">Correo</th><th scope="col">Asunto</th><th scope="col">Recepción</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead><tbody>
         <?php foreach($catalog['items']as$row):?><tr>
-            <td data-label="Remitente"><?= admin_escapar($row['nombre_completo']) ?></td><td data-label="Correo"><?= admin_escapar($row['correo']) ?></td><td data-label="Asunto"><?= admin_escapar($row['asunto']) ?></td><td data-label="Recepción"><?= admin_escapar($row['fecha_recepcion']) ?></td><td data-label="Estado"><span class="project-status"><?= admin_escapar(mensajes_etiqueta($row['estado'])) ?></span></td><td data-label="Acciones"><a class="admin-button" href="ver.php?id=<?= (int)$row['id'] ?>">Ver mensaje</a></td>
+            <td data-label="Remitente"><?= admin_escapar($row['nombre_completo']) ?></td><td data-label="Correo"><?= admin_escapar($row['correo']) ?></td><td data-label="Asunto"><?= admin_escapar($row['asunto']) ?></td><td data-label="Recepción"><?= admin_escapar($row['fecha_recepcion']) ?></td><td data-label="Estado"><span class="project-status"><?= admin_escapar(mensajes_etiqueta($row['estado'])) ?></span></td><td data-label="Acciones"><a class="admin-button" href="<?= admin_escapar(mensajes_detalle_url((int)$row['id'], $filters)) ?>">Ver mensaje</a></td>
         </tr><?php endforeach;?></tbody></table></div>
     <?php endif;?>
     <?php if($error===null && $catalog['pages']>1):?><nav class="project-form-actions" aria-label="Paginación de mensajes">

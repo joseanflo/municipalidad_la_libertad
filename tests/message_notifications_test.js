@@ -7,7 +7,7 @@ function setup(initialHidden = false) {
     let now = 0, serial = 0;
     const timers = new Map(), listeners = new Map(), winListeners = new Map(), calls = [];
     const badges = [{textContent:'2',hidden:false},{textContent:'2',hidden:false}];
-    const links = [{dataset:{},setAttribute(k,v){this[k]=v;}},{dataset:{},setAttribute(k,v){this[k]=v;}}];
+    const links = ['mensajes/index.php', 'mensajes/index.php?estado=nuevo'].map(href=>({dataset:{},getAttribute(k){return k==='href'?href:this[k];},setAttribute(k,v){this[k]=v;}}));
     const summaries = [{textContent:''}];
     const document = {hidden:initialHidden,querySelector:()=>({dataset:{messageNotificationsUrl:'mensajes/notificaciones.php'}}),querySelectorAll:q=>q.includes('new-count')?badges:q.includes('notification-link')?links:summaries,addEventListener:(k,v)=>listeners.set(k,v)};
     const window = {location:{href:'http://localhost/admin/index.php',origin:'http://localhost'},setTimeout:(fn,ms)=>{timers.set(++serial,{fn,at:now+ms});return serial;},clearTimeout:id=>timers.delete(id),addEventListener:(k,v)=>winListeners.set(k,v)};
@@ -18,6 +18,9 @@ function setup(initialHidden = false) {
     return {timers,calls,badges,links,summaries,async advance(ms){now+=ms;for(const[id,t]of [...timers])if(t.at<=now){timers.delete(id);t.fn();}await settle();},async reply(response){calls.at(-1).resolve(response);await settle();},async visibility(hidden){document.hidden=hidden;listeners.get('visibilitychange')();await settle();},async page(event){winListeners.get(event)();await settle();}};
 }
 (async()=>{
+    const labels = setup(); await labels.advance(60000); await labels.reply({ok:true,json:async()=>({nuevos:1})});
+    assert.match(labels.links[0]['aria-label'], /Ver todos los mensajes/);
+    assert.match(labels.links[1]['aria-label'], /Ver mensajes nuevos/);
     const s=setup();assert.equal(s.calls.length,0);await s.advance(59999);assert.equal(s.calls.length,0);await s.advance(1);assert.equal(s.calls.length,1);
     assert.equal(s.calls[0].url,'http://localhost/admin/mensajes/notificaciones.php');assert.equal(s.calls[0].options.credentials,'same-origin');assert.equal(s.calls[0].options.cache,'no-store');assert.equal(s.calls[0].options.redirect,'manual');
     await s.visibility(false);assert.equal(s.calls.length,1); // No solicitudes simultáneas.

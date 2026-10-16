@@ -21,8 +21,9 @@
             badge.hidden = !hasNew;
         }
         for (const link of document.querySelectorAll('[data-message-notification-link]')) {
-            link.setAttribute('aria-label', label);
-            link.setAttribute('title', label);
+            const linkLabel = link.getAttribute('href')?.includes('estado=nuevo') ? label : label.replace('Ver mensajes nuevos.', 'Ver todos los mensajes.');
+            link.setAttribute('aria-label', linkLabel);
+            link.setAttribute('title', linkLabel);
             link.dataset.hasNew = hasNew ? '1' : '0';
         }
         const text = !available ? 'El conteo de mensajes nuevos no está disponible temporalmente.'

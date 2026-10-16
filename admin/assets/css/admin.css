@@ -417,6 +417,12 @@ a.nav-item:hover {
     border-color: var(--gold-500);
 }
 
+.dashboard-overview + .dashboard-overview { margin-top: 18px; }
+.dashboard-overview .dashboard-group:nth-child(even) { border-color: var(--gold-500); }
+.dashboard-overview .dashboard-group h3 a { color: inherit; text-underline-offset: 3px; }
+.dashboard-overview .dashboard-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr)); }
+.dashboard-overview .dashboard-metric dt { overflow-wrap: anywhere; }
+
 .dashboard-group h3 {
     margin: 0 0 10px;
     color: var(--green-900);
