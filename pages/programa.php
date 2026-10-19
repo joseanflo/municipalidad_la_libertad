@@ -71,6 +71,7 @@ if (!$slugIsValid || (!$programUnavailable && !is_array($program))) {
 	http_response_code(503);
 }
 
+$detailPageTitle = !$programUnavailable && is_array($program) ? (string) $program['titulo'] : null;
 require_once __DIR__ . '/../includes/header.php';
 ?>
 

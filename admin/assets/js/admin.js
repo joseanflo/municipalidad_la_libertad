@@ -15,12 +15,26 @@
         toggle.setAttribute('aria-expanded', String(isOpen));
         sidebar.setAttribute('aria-hidden', String(mobileViewport.matches && !isOpen));
         sidebar.inert = mobileViewport.matches && !isOpen;
+        if (isOpen) {
+            sidebar.querySelector('a[href], button:not([disabled])')?.focus();
+        }
     };
 
     toggle.addEventListener('click', () => {
         setSidebarOpen(!document.body.classList.contains('sidebar-open'));
     });
-    closeButton.addEventListener('click', () => setSidebarOpen(false));
+    closeButton.addEventListener('click', () => {
+        setSidebarOpen(false);
+        toggle.focus();
+    });
+
+    // El menú no es modal: al salir con Tab, descubrir el control de destino.
+    document.addEventListener('focusin', (event) => {
+        if (document.body.classList.contains('sidebar-open')
+            && !sidebar.contains(event.target) && event.target !== closeButton) {
+            setSidebarOpen(false);
+        }
+    });
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && document.body.classList.contains('sidebar-open')) {

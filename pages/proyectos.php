@@ -31,6 +31,7 @@ function proyectos_publicos_fecha(mixed $value): ?string
 		: null;
 }
 
+// Siete proyectos en una página completa: destacado + seis del catálogo.
 $pageSize = 6;
 $requestedPage = 1;
 $pageParameter = $_GET['pagina'] ?? null;
@@ -45,7 +46,7 @@ $featuredProject = null;
 $otherProjects = [];
 $totalOtherProjects = 0;
 $totalPages = 1;
-$currentPage = 1;
+$projectPage = 1;
 $projectsUnavailable = false;
 try {
 	$pdo = obtener_conexion();
@@ -69,8 +70,8 @@ try {
 		$statement = $pdo->query('SELECT COUNT(*) FROM proyectos WHERE visible = 1');
 		$totalOtherProjects = max(0, (int) $statement->fetchColumn() - 1);
 		$totalPages = max(1, (int) ceil($totalOtherProjects / $pageSize));
-		$currentPage = min($requestedPage, $totalPages);
-		$offset = ($currentPage - 1) * $pageSize;
+		$projectPage = min($requestedPage, $totalPages);
+		$offset = ($projectPage - 1) * $pageSize;
 
 		$statement = $pdo->prepare(
 			$projectSelection . 'WHERE p.visible = 1 AND p.id <> :featured_id '
@@ -84,6 +85,7 @@ try {
 	}
 } catch (Throwable) {
 	$projectsUnavailable = true;
+	http_response_code(503);
 	$featuredProject = null;
 	$otherProjects = [];
 }
@@ -200,20 +202,20 @@ require_once __DIR__ . '/../includes/header.php';
 			</div>
 			<?php if (!$projectsUnavailable && $totalPages > 1): ?>
 				<?php
-				$paginationStart = max(1, $currentPage - 2);
-				$paginationEnd = min($totalPages, $currentPage + 2);
+				$paginationStart = max(1, $projectPage - 2);
+				$paginationEnd = min($totalPages, $projectPage + 2);
 				?>
 				<nav class="project-pagination" aria-label="Paginación de obras y proyectos">
 					<ul>
-						<?php if ($currentPage > 1): ?>
-							<li><a href="?pagina=<?= $currentPage - 1 ?>#obras-proyectos" rel="prev">Anterior</a></li>
+						<?php if ($projectPage > 1): ?>
+							<li><a href="?pagina=<?= $projectPage - 1 ?>#obras-proyectos" rel="prev">Anterior</a></li>
 						<?php endif; ?>
 						<?php if ($paginationStart > 1): ?>
 							<li><a href="?pagina=1#obras-proyectos" aria-label="Página 1">1</a></li>
 							<?php if ($paginationStart > 2): ?><li class="project-pagination-gap" aria-hidden="true">…</li><?php endif; ?>
 						<?php endif; ?>
 						<?php for ($pageNumber = $paginationStart; $pageNumber <= $paginationEnd; $pageNumber++): ?>
-							<?php if ($pageNumber === $currentPage): ?>
+							<?php if ($pageNumber === $projectPage): ?>
 								<li><span class="is-current" aria-current="page"><?= $pageNumber ?></span></li>
 							<?php else: ?>
 								<li><a href="?pagina=<?= $pageNumber ?>#obras-proyectos" aria-label="Página <?= $pageNumber ?>"><?= $pageNumber ?></a></li>
@@ -223,8 +225,8 @@ require_once __DIR__ . '/../includes/header.php';
 							<?php if ($paginationEnd < $totalPages - 1): ?><li class="project-pagination-gap" aria-hidden="true">…</li><?php endif; ?>
 							<li><a href="?pagina=<?= $totalPages ?>#obras-proyectos" aria-label="Página <?= $totalPages ?>"><?= $totalPages ?></a></li>
 						<?php endif; ?>
-						<?php if ($currentPage < $totalPages): ?>
-							<li><a href="?pagina=<?= $currentPage + 1 ?>#obras-proyectos" rel="next">Siguiente</a></li>
+						<?php if ($projectPage < $totalPages): ?>
+							<li><a href="?pagina=<?= $projectPage + 1 ?>#obras-proyectos" rel="next">Siguiente</a></li>
 						<?php endif; ?>
 					</ul>
 				</nav>

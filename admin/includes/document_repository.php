@@ -328,16 +328,68 @@ function admin_documento_almacenar(PDO $pdo, mixed $file, int $userId, array &$s
     $directory = documentos_directorio_privado(true);
     $name = bin2hex(random_bytes(16)) . '.pdf';
     $path = $directory . DIRECTORY_SEPARATOR . $name;
-    $reservation = @fopen($path, 'x');
+    $reservation = @fopen($path, 'x+b');
     if ($reservation === false) {
         throw new RuntimeException('No se pudo reservar el almacenamiento del PDF.');
     }
-    fclose($reservation);
     $storedPaths[] = $path;
-    // La lista permite recuperar también si falla el movimiento o la inserción.
+    // Conservar el objeto creado aquí: mover el temporal puede importar su DACL NTFS.
+    // La lista permite recuperar también si falla la copia o la inserción.
     try {
-        if (!@move_uploaded_file($upload['tmp_name'], $path) || !@chmod($path, 0600)) {
-            throw new RuntimeException('No se pudo almacenar el PDF de forma segura.');
+        $source = null;
+        try {
+            // 0600 protege en POSIX; en Windows se necesitan ACL correctas del directorio.
+            if (!@chmod($path, 0600)) {
+                throw new RuntimeException('No se pudo proteger el almacenamiento del PDF.');
+            }
+            $source = @fopen($upload['tmp_name'], 'rb');
+            if ($source === false) {
+                throw new RuntimeException('No se pudo abrir el PDF recibido.');
+            }
+            $copied = 0;
+            while ($copied < $upload['size']) {
+                $chunk = @fread($source, min(65536, $upload['size'] - $copied));
+                if (!is_string($chunk) || $chunk === '') {
+                    throw new RuntimeException('No se pudo leer el PDF completo.');
+                }
+                $length = strlen($chunk);
+                for ($offset = 0; $offset < $length; $offset += $written) {
+                    $written = @fwrite($reservation, substr($chunk, $offset));
+                    if (!is_int($written) || $written < 1 || $written > $length - $offset) {
+                        throw new RuntimeException('No se pudo escribir el PDF completo.');
+                    }
+                }
+                $copied += $length;
+            }
+            if (@fread($source, 1) !== '' || !feof($source)) {
+                throw new RuntimeException('El tamaño del PDF recibido cambió.');
+            }
+            if (!@fflush($reservation)) {
+                throw new RuntimeException('No se pudo vaciar el almacenamiento del PDF.');
+            }
+            $stat = fstat($reservation);
+            if ($stat === false || $stat['size'] !== $upload['size'] || !@rewind($reservation)) {
+                throw new RuntimeException('No se pudo verificar el tamaño del PDF almacenado.');
+            }
+            $hash = hash_init('sha256');
+            if (@hash_update_stream($hash, $reservation, $upload['size'] + 1) !== $upload['size']
+                || !hash_equals($upload['hash'], hash_final($hash))) {
+                throw new RuntimeException('No se pudo verificar la integridad del PDF almacenado.');
+            }
+        } finally {
+            $closed = true;
+            foreach ([$source, $reservation] as $handle) {
+                if (is_resource($handle)) {
+                    try {
+                        if (!@fclose($handle)) $closed = false;
+                    } catch (Throwable) {
+                        $closed = false;
+                    }
+                }
+            }
+            if (!$closed) {
+                throw new RuntimeException('No se pudo confirmar el cierre de los archivos del PDF.');
+            }
         }
         $statement = $pdo->prepare('INSERT INTO archivos (usuario_id,nombre_original,nombre_almacenado,ruta,mime_type,tamano_bytes,hash_archivo,categoria) VALUES (:usuario,:original,:nombre,:ruta,:mime,:tamano,:hash,:categoria)');
         $statement->execute([

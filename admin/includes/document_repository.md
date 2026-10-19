@@ -58,6 +58,16 @@ En XAMPP el valor por defecto es
 `C:/xampp/private/municipalidad_la_libertad/documentos`, fuera de `htdocs`.
 La carpeta se crea al almacenar, con modo 0700; los PDF usan 0600 en sistemas POSIX.
 En Windows deben asegurarse ACL apropiadas para la cuenta que ejecuta PHP.
+`chmod(0600)` no configura una DACL NTFS restringida ni sustituye ese requisito.
+El destino se crea exclusivamente con `fopen('x+b')` y permanece abierto mientras
+se copian los bytes del temporal HTTP validado, sin moverlo ni sustituir el destino.
+Así no se importa la DACL del temporal; el archivo nuevo depende de la herencia
+correcta del directorio privado. Esto no corrige los permisos de archivos existentes
+ni los de PDF reutilizados por deduplicación.
+La copia usa bloques de hasta 64 KiB, controla escrituras parciales, fin de archivo,
+vaciado y cierres, y verifica tamaño y SHA-256 antes de insertar el registro.
+La lectura de comprobación también está acotada al tamaño validado más un byte.
+El temporal HTTP permanece para la limpieza automática de PHP al terminar la petición.
 No se configura Apache ni se crea la carpeta durante la instalación de estos helpers.
 
 `DOCUMENT_STORAGE_DIR` puede indicar una ruta absoluta configurada por el operador,
@@ -81,7 +91,7 @@ la transacción únicamente cuando toda la operación esté completa.
 - Un hash ya registrado solo se reutiliza si la ruta privada, MIME, tamaño y hash
   físico coinciden. Una colisión de la restricción única provoca fallo y recuperación;
   no se crean copias ni se ignora el conflicto.
-- Ante un fallo al mover o insertar, el helper intenta rollback de la transacción
+- Ante un fallo al copiar o insertar, el helper intenta rollback de la transacción
   completa y limpieza de archivos nuevos, y lanza un error seguro. Si la recuperación
   falla, lo comunica; no afirmar que quedó revertido completamente.
 - Si falla después la asociación, el controlador debe llamar a
@@ -110,9 +120,10 @@ atomicidad automática entre ambos.
 `C:/xampp/php/php.exe tests/document_repository_test.php`
 
 Usan SQLite en memoria, archivos temporales y dobles de las primitivas de subida
-HTTP. Nunca conectan con MariaDB real. El archivo de pruebas solo funciona en CLI
-y elimina sus temporales en `finally`. En el entorno restringido de Windows puede
-ser necesario autorizar su ejecución por los movimientos entre carpetas temporales.
+HTTP y fallos de streams. Nunca conectan con MariaDB real. El archivo de pruebas solo
+funciona en CLI y elimina sus temporales en `finally`. No se cambian ACL durante
+estas pruebas; la herencia NTFS real debe comprobarse aparte con Apache aislado y
+archivos sintéticos, previa autorización.
 
 Incluyen Root inexistente, campos falsos dentro de cadenas, XRef stream incompleto,
 longitud incompatible, XRef tradicional/directo/Flate, actualización incremental,

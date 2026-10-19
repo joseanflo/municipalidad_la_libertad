@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	const header = document.querySelector('.site-header');
 	const revealElements = document.querySelectorAll('.reveal-up');
 	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const navigationAvailable = !!(window.bootstrap?.Collapse && window.bootstrap?.Dropdown);
 
 	const updateHeader = () => {
 		header?.classList.toggle('is-scrolled', window.scrollY > 24);
@@ -31,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	document.querySelectorAll('.navbar-nav a').forEach((link) => {
 		link.addEventListener('click', () => {
 			const menu = document.querySelector('.navbar-collapse.show');
-			if (menu && window.bootstrap) {
+			if (menu && navigationAvailable) {
 				bootstrap.Collapse.getOrCreateInstance(menu).hide();
 			}
 		});
@@ -41,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	const dropdownStates = [...document.querySelectorAll('.nav-item.dropdown')]
 		.map((dropdown) => {
 			const toggle = dropdown.querySelector('.nav-dropdown-toggle');
-			if (!toggle || !window.bootstrap) return null;
+			if (!toggle || !navigationAvailable) return null;
 
 			return {
 				dropdown,
@@ -51,6 +52,11 @@ document.addEventListener('DOMContentLoaded', () => {
 			};
 		})
 		.filter(Boolean);
+
+	if (navigationAvailable) {
+		bootstrap.Collapse.getOrCreateInstance(document.querySelector('#menu-principal'), { toggle: false });
+		document.documentElement.classList.add('navigation-enhanced');
+	}
 
 	const cancelClose = (state) => {
 		window.clearTimeout(state.closeTimer);

@@ -36,6 +36,12 @@ foreach($cases as $case){
  if(!is_resource($process))throw new RuntimeException('No se pudo ejecutar prueba.');
  fclose($pipes[0]);$out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
  if($exit!==0||$err!==''||!str_contains($out,'PAGE_STATUS='.$case['status'])||!str_contains($out,$case['contains'])||str_contains($out,'SECRET')||str_contains($out,'OCULTO_NO_PUBLICAR')||str_contains($out,'<script>alert(1)</script>'))throw new RuntimeException('Fallo página: '.json_encode($case).$err.substr($out,-700));
+ if($case['route']==='tramite.php'){
+  $title=$case['status']===200
+   ? htmlspecialchars(($case['get']['id']??'')==='25' ? '<script>alert(1)</script>' : 'Grupo trámite 1', ENT_QUOTES, 'UTF-8').' | Municipalidad de La Libertad'
+   : 'Municipalidad de La Libertad';
+  if(!str_contains($out,'<title>'.$title.'</title>'))throw new RuntimeException('Título de trámite incorrecto o sin escape.');
+ }
  if($case['route']==='tramite.php' && $case['status']===200 && empty($case['full']) && str_contains($out,'id="tramite-costo"'))throw new RuntimeException('Apartado vacío de costo.');
  if($case['route']==='servicios.php' && ($case['get']['q']??'')==='Documento' && (!str_contains($out,'name="q" value="Documento"')||!str_contains($out,'tramite_pagina=3')))throw new RuntimeException('Filtros/paginación interferidos.');
  echo 'OK: '.$case['route'].' => '.$case['status'].' '.$case['contains'].PHP_EOL;

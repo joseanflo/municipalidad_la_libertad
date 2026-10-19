@@ -102,6 +102,25 @@ body {
 .navbar-toggler:focus { box-shadow: 0 0 0 .2rem rgba(228, 196, 119, .35); }
 .navbar-toggler-icon { filter: invert(1); }
 
+/* La misma navegación queda desplegada y en el flujo si no hay Bootstrap JS. */
+html:not(.navigation-enhanced) .site-header { position: relative; }
+html:not(.navigation-enhanced) .navbar > .container { flex-wrap: wrap; }
+html:not(.navigation-enhanced) .navbar-toggler,
+html:not(.navigation-enhanced) .nav-dropdown-toggle { display: none; }
+html:not(.navigation-enhanced) #menu-principal { display: block !important; width: 100%; }
+html:not(.navigation-enhanced) .navbar-nav,
+html:not(.navigation-enhanced) .nav-item.dropdown { display: block; }
+html:not(.navigation-enhanced) .nav-item.dropdown > .dropdown-menu {
+	display: block !important;
+	position: static !important;
+	width: 100%;
+	min-width: 0;
+	margin: 0;
+	border: 0;
+	box-shadow: none;
+	transform: none !important;
+}
+
 .hero-section {
 	position: relative;
 	display: flex;
@@ -537,14 +556,19 @@ body {
 .social-links a { display: grid; width: 35px; height: 35px; place-items: center; color: var(--color-gold-300); border: 1px solid rgba(228, 196, 119, .45); border-radius: 50%; text-decoration: none; transition: color .2s ease, background .2s ease, border-color .2s ease; }
 .social-links a:hover, .social-links a:focus { color: var(--color-green-950); background: var(--color-gold-300); border-color: var(--color-gold-300); }
 .footer-bottom { margin-top: 3.5rem; padding-top: 1.2rem; border-top: 1px solid rgba(255, 255, 255, .14); }
-.footer-bottom p { margin: 0; color: rgba(255, 255, 255, .48); font-family: Arial, sans-serif; font-size: .72rem; }
+.footer-bottom p { margin: 0; color: rgba(255, 255, 255, .55); font-family: Arial, sans-serif; font-size: .72rem; }
 
-.reveal-up { opacity: 0; transform: translateY(20px); transition: opacity .75s ease, transform .75s ease; }
-.reveal-up.is-visible { opacity: 1; transform: translateY(0); }
-.reveal-delay-1 { transition-delay: .12s; }
-.reveal-delay-2 { transition-delay: .22s; }
-.reveal-delay-3 { transition-delay: .32s; }
-.reveal-delay-4 { transition-delay: .42s; }
+/* Visible por defecto: JavaScript solo activa una animación finita. */
+.reveal-up { opacity: 1; transform: none; }
+.reveal-up.is-visible { animation: reveal-up .75s ease var(--reveal-delay, 0s) backwards; }
+@keyframes reveal-up {
+	from { opacity: 0; transform: translateY(20px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+.reveal-delay-1 { --reveal-delay: .12s; }
+.reveal-delay-2 { --reveal-delay: .22s; }
+.reveal-delay-3 { --reveal-delay: .32s; }
+.reveal-delay-4 { --reveal-delay: .42s; }
 
 @media (max-width: 1199.98px) {
 	.nav-link { padding-right: .45rem !important; padding-left: .45rem !important; font-size: .72rem; }
@@ -571,6 +595,8 @@ body {
 }
 
 @media (max-width: 575.98px) {
+	/* g-5 supera el relleno lateral del contenedor móvil; conservar su espacio vertical. */
+	:is(.municipalidad-page, .authorities-page, .projects-page, .programs-page) .container > .row.g-5 { --bs-gutter-x: 1.5rem; }
 	.navbar { min-height: 74px; }
 	.municipal-logo { width: 40px; height: 40px; }
 	.brand-copy strong { font-size: .9rem; }
@@ -631,6 +657,7 @@ body {
 	html { scroll-behavior: auto; }
 	*, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 	.reveal-up { opacity: 1; transform: none; }
+	.reveal-up.is-visible { animation: none; }
 }
 
 /* Catálogo público de documentos: reutiliza las tarjetas de Servicios. */
@@ -660,5 +687,6 @@ html.documents-anchor-navigation, html:has(.services-page #documentos-requisitos
 .services-page #tramites .tramites-search-button:focus-visible { outline: 2px solid var(--color-green-700); outline-offset: 4px; }
 .services-page #tramites .procedure-card, .tramite-detail-page .procedure-card, .tramite-detail-page .internal-hero-title { overflow-wrap: anywhere; }
 .tramite-detail-page .procedure-card h2 { margin: 0 0 1rem; color: var(--color-green-950); font-size: 1.45rem; }
+.tramite-detail-page .procedure-card { min-height: 0; }
 .tramite-detail-page .tramite-detail-text { line-height: 1.7; }
 html:has(.services-page #tramites:target) { scroll-behavior: auto; }

@@ -60,10 +60,17 @@
 		</div>
 	</section>
 
-	<section class="departments-section compact-closing-section" aria-labelledby="departments-title">
+	<section id="departamentos-unidades" class="departments-section compact-closing-section" aria-labelledby="departments-title">
 		<div class="container">
 			<div class="row align-items-center g-4">
-				<div class="col-lg-8 reveal-up"><p class="section-label">Administración municipal</p><h2 id="departments-title">Conozca nuestras dependencias municipales</h2><p>Explore las áreas y unidades que forman parte de la administración municipal.</p></div>
+				<div class="col-lg-8 reveal-up">
+					<p class="section-label">Administración municipal</p>
+					<h2 id="departments-title">Departamentos y Unidades</h2>
+					<p>El directorio se incorporará cuando la Municipalidad proporcione la información oficial de sus dependencias.</p>
+				</div>
+				<div class="col-lg-4 reveal-up reveal-delay-1">
+					<a class="btn btn-primary-custom" href="contacto.php">Consultar a la Municipalidad <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+				</div>
 			</div>
 		</div>
 	</section>

@@ -1,0 +1,27 @@
+# Apache 2.4: HTTP protection only. Does not restrict PHP filesystem includes.
+# Required: mod_rewrite, mod_authz_core and AllowOverride FileInfo AuthConfig Options.
+Options -Indexes
+
+# Project-only error policy for XAMPP's Apache PHP module. No global php.ini edits.
+# Other PHP handlers require equivalent pool/php.ini settings; see README.md.
+<IfModule php_module>
+    php_flag display_errors Off
+    php_flag display_startup_errors Off
+    php_flag log_errors On
+    php_flag zend.exception_ignore_args On
+    php_value error_reporting 32767
+    php_value error_log "C:/xampp/private/municipalidad_la_libertad/php-errors/php-error.log"
+</IfModule>
+
+RewriteEngine On
+
+# Deny hidden path components, including .git, .env and editor metadata.
+RewriteRule (^|/)\. - [F,END]
+
+# Internal directories are not public entry points or static assets.
+RewriteRule ^(?:config|database|tests|tools|includes|vendor|node_modules|backups?|logs?|tmp|temp)(?:/|$) - [F,END,NC]
+
+# Development manifests, documentation, configuration, backups and local scripts.
+<FilesMatch "(?i)(?:^(?:composer\.(?:json|lock)|package(?:-lock)?\.json|yarn\.lock|pnpm-lock\.yaml|phpunit\.xml(?:\.dist)?|web\.config)$|\.(?:md|sql|sqlite3?|db|dump|ini|env|log|bak|backup|old|orig|save|sw[op]|tmp|temp|acl|ps1|psm1|py|sh|bat|cmd|yml|yaml|toml|dist|zip|7z|rar|tar|gz)$|~$)">
+    Require all denied
+</FilesMatch>

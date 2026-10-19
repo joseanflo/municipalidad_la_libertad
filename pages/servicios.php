@@ -12,6 +12,7 @@ $tramiteDocumentState = array_intersect_key($documentFilters, $_GET);
 $tramiteError = false;
 try { $tramiteCatalog = tramites_publicos_catalogo(obtener_conexion(), $tramiteFilters); }
 catch (Throwable) { $tramiteError = true; $tramiteCatalog = ['items' => [], 'total' => 0, 'pagina' => 1, 'paginas' => 1]; }
+if ($documentError && $tramiteError) http_response_code(503);
 require_once __DIR__ . '/../includes/header.php'; ?>
 
 <main id="contenido-principal" class="services-page">

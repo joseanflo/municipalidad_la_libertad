@@ -24,13 +24,73 @@ require_once dirname(__DIR__) . '/admin/includes/image_repository.php';
 
 // Dobles de la frontera HTTP: nunca aceptar archivos locales en el código de producción.
 function is_uploaded_file(string $path): bool { return isset($GLOBALS['test_uploads'][$path]); }
-function move_uploaded_file(string $from, string $to): bool
+function move_uploaded_file(string $from, string $to): bool { throw new RuntimeException('No sustituir el destino reservado.'); }
+
+// Inyección de fallos solo en este namespace CLI; producción conserva las funciones PHP.
+function fopen(string $path, string $mode): mixed
 {
-    if (($GLOBALS['fail_move'] ?? false) || !is_uploaded_file($from)) {
-        return false;
+    $role = $mode === 'x+b' ? 'destination' : ($mode === 'rb' ? 'source' : 'other');
+    $failure = $GLOBALS['pdf_io_failure'] ?? null;
+    if ($failure === 'open_' . $role) return false;
+    if ($role === 'source' && isset($GLOBALS['test_uploads'][$path])) {
+        if ($failure === 'grown') \file_put_contents($path, 'x', FILE_APPEND);
+        if ($failure === 'truncated') \file_put_contents($path, substr(\file_get_contents($path), 0, -1));
+        if ($failure === 'changed') {
+            $bytes = \file_get_contents($path); $bytes[0] = '!'; \file_put_contents($path, $bytes);
+        }
     }
-    // move_uploaded_file sustituye la reserva; rename de Windows no la sobrescribe.
-    return (!file_exists($to) || unlink($to)) && rename($from, $to);
+    $handle = \fopen($path, $mode);
+    if (is_resource($handle)) {
+        $GLOBALS['pdf_io_handles'][(int) $handle] = $role;
+        if ($role === 'destination') $GLOBALS['pdf_destination_opens'] = ($GLOBALS['pdf_destination_opens'] ?? 0) + 1;
+    }
+    return $handle;
+}
+
+function fread($handle, int $length): string|false
+{
+    if (($GLOBALS['pdf_io_handles'][(int) $handle] ?? null) === 'source') {
+        $GLOBALS['pdf_max_read'] = max($GLOBALS['pdf_max_read'] ?? 0, $length);
+        if (($GLOBALS['pdf_io_failure'] ?? null) === 'read') return false;
+    }
+    return \fread($handle, $length);
+}
+
+function fwrite($handle, string $bytes): int|false
+{
+    $failure = $GLOBALS['pdf_io_failure'] ?? null;
+    if ($failure === 'write') return false;
+    if ($failure === 'zero') return 0;
+    if ($failure === 'partial_fail' && ($GLOBALS['pdf_writes'] ?? 0) > 0) return false;
+    $GLOBALS['pdf_writes'] = ($GLOBALS['pdf_writes'] ?? 0) + 1;
+    if (in_array($failure, ['partial', 'partial_fail'], true)) $bytes = substr($bytes, 0, 7);
+    if ($failure === 'corrupt') $bytes[0] = '!';
+    return \fwrite($handle, $bytes);
+}
+
+function fflush($handle): bool { return ($GLOBALS['pdf_io_failure'] ?? null) !== 'flush' && \fflush($handle); }
+function rewind($handle): bool { return ($GLOBALS['pdf_io_failure'] ?? null) !== 'rewind' && \rewind($handle); }
+function chmod(string $path, int $mode): bool { return ($GLOBALS['pdf_io_failure'] ?? null) !== 'chmod' && \chmod($path, $mode); }
+function fstat($handle): array|false
+{
+    $stat = \fstat($handle);
+    if (($GLOBALS['pdf_io_failure'] ?? null) === 'stat') return false;
+    if (($GLOBALS['pdf_io_failure'] ?? null) === 'size' && is_array($stat)) $stat['size']++;
+    return $stat;
+}
+function hash_update_stream(\HashContext $context, $handle, int $length = -1): int
+{
+    $GLOBALS['pdf_hash_read_limit'] = $length;
+    if (($GLOBALS['pdf_io_failure'] ?? null) === 'hash_read') return 0;
+    return \hash_update_stream($context, $handle, $length);
+}
+function fclose($handle): bool
+{
+    $role = $GLOBALS['pdf_io_handles'][(int) $handle] ?? 'other';
+    unset($GLOBALS['pdf_io_handles'][(int) $handle]);
+    $closed = \fclose($handle); // Cerrar físicamente incluso al simular un error informado.
+    if (($GLOBALS['pdf_io_failure'] ?? null) === 'close_throw_' . $role) throw new RuntimeException('Cierre simulado fallido');
+    return ($GLOBALS['pdf_io_failure'] ?? null) !== 'close_' . $role && $closed;
 }
 
 foreach (['includes/document_paths.php', 'admin/includes/document_repository.php'] as $file) {
@@ -225,10 +285,15 @@ try {
     check(!str_contains($name, '/') && !str_contains($name, '<'), 'nombre malicioso neutralizado');
     $pdo = new MemoryDatabase();
     $paths = [];
+    $GLOBALS['pdf_destination_opens'] = 0;
     $pdo->beginTransaction();
     $stored = admin_documento_almacenar($pdo, $valid, 1, $paths);
     $pdo->commit();
     check(count($paths) === 1 && is_file($paths[0]), 'almacenamiento privado');
+    check($GLOBALS['pdf_destination_opens'] === 1 && is_file($valid['tmp_name'])
+        && hash_file('sha256', $paths[0]) === hash_file('sha256', $valid['tmp_name']),
+        'un único destino exclusivo: copia exacta sin mover ni sustituir el temporal');
+    check(($GLOBALS['pdf_io_handles'] ?? []) === [], 'streams cerrados antes de registrar');
     check(documentos_archivo_ruta_segura(['ruta' => 'uploads/noticias/' . basename($paths[0]), 'nombre_almacenado' => basename($paths[0])]) === null,
         'rutas de imágenes no aceptadas por limpieza PDF');
     $pdo->beginTransaction();
@@ -257,10 +322,34 @@ try {
     $cleanup = admin_documento_preparar_limpieza($pdo, $stored['id']);
     $pdo->commit();
     check(admin_documento_finalizar_limpieza($pdo, $cleanup) && !file_exists($paths[0]), 'limpieza tras commit');
-    foreach (['move', 'insert'] as $failure) {
+    foreach (['partial', 'multichunk', 'maximum'] as $mode) {
+        $pdo = new MemoryDatabase();
+        $paths = [];
+        $GLOBALS['pdf_io_failure'] = $mode === 'partial' ? 'partial' : null;
+        $GLOBALS['pdf_writes'] = $GLOBALS['pdf_max_read'] = 0;
+        $length = $mode === 'maximum' ? 26214400 : 131072;
+        $data = str_replace('%%EOF', str_repeat(' ', $length - strlen(pdf())) . '%%EOF', pdf());
+        $upload = $make($data);
+        unset($data);
+        $pdo->beginTransaction();
+        $saved = admin_documento_almacenar($pdo, $upload, 1, $paths);
+        check(!$saved['reutilizado'] && filesize($paths[0]) === $length
+            && hash_file('sha256', $paths[0]) === hash_file('sha256', $upload['tmp_name']),
+            'copia y hash completos: ' . $mode);
+        check($GLOBALS['pdf_max_read'] <= 65536 && $GLOBALS['pdf_hash_read_limit'] === $length + 1,
+            'lectura por bloques y verificación acotadas: ' . $mode);
+        if ($mode === 'partial') check($GLOBALS['pdf_writes'] > 2, 'escrituras parciales reintentadas con progreso');
+        check(admin_documentos_recuperar_operacion($pdo, $paths)
+            && !file_exists($paths[0]) && is_file($upload['tmp_name']), 'rollback de copia sintética: ' . $mode);
+        unset($GLOBALS['pdf_io_failure']);
+    }
+    foreach (['chmod', 'open_source', 'read', 'write', 'zero', 'partial_fail', 'grown', 'truncated', 'changed',
+        'corrupt', 'flush', 'rewind', 'stat', 'size', 'hash_read', 'close_source', 'close_destination',
+        'close_throw_source', 'close_throw_destination', 'insert'] as $failure) {
         $pdo = new MemoryDatabase();
         $pdo->failInsert = $failure === 'insert';
-        $GLOBALS['fail_move'] = $failure === 'move';
+        $GLOBALS['pdf_io_failure'] = $failure === 'insert' ? null : $failure;
+        $GLOBALS['pdf_writes'] = 0;
         $paths = [];
         $pdo->beginTransaction();
         try {
@@ -269,8 +358,20 @@ try {
         } catch (RuntimeException $e) {
             check(!$pdo->inTransaction() && count(glob($temporary . '/private/*.pdf')) === 0
                 && (int) $pdo->query('SELECT COUNT(*) FROM archivos')->fetchColumn() === 0, 'recuperación ante fallo ' . $failure);
+            check(($GLOBALS['pdf_io_handles'] ?? []) === [], 'sin streams abiertos tras fallo ' . $failure);
         }
+        unset($GLOBALS['pdf_io_failure']);
     }
+    $pdo = new MemoryDatabase(); $paths = []; $GLOBALS['pdf_io_failure'] = 'open_destination';
+    $pdo->beginTransaction();
+    try {
+        admin_documento_almacenar($pdo, $make(pdf()), 1, $paths);
+        throw new RuntimeException('Fallo no simulado');
+    } catch (RuntimeException) {
+        check($paths === [] && admin_documentos_recuperar_operacion($pdo, $paths)
+            && count(glob($temporary . '/private/*.pdf')) === 0, 'fallo de reserva: recuperación del llamador sin archivos');
+    }
+    unset($GLOBALS['pdf_io_failure']);
     putenv('DOCUMENT_STORAGE_DIR=' . dirname(__DIR__) . '/uploads/documentos');
     try {
         documentos_directorio_privado(true);
@@ -279,6 +380,7 @@ try {
         check(!is_dir(dirname(__DIR__) . '/uploads/documentos'), 'rechazo almacenamiento público antes de crear');
     }
 } finally {
+    unset($GLOBALS['pdf_io_failure']);
     // Solo los archivos temporales creados por esta prueba; sin recorrer datos reales.
     foreach (glob($temporary . '/private/*') ?: [] as $path) {
         unlink($path);

@@ -9,6 +9,7 @@ else {
     try { $tramite = tramites_publicos_obtener(obtener_conexion(), $id); if ($tramite === null) http_response_code(404); }
     catch (Throwable) { $unavailable = true; http_response_code(503); }
 }
+$detailPageTitle = !$unavailable && is_array($tramite) ? (string) $tramite['titulo'] : null;
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <main id="contenido-principal" class="tramite-detail-page">

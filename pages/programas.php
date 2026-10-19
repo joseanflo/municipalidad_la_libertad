@@ -45,9 +45,20 @@ function programas_publicos_extracto(mixed $resumen, mixed $descripcion): string
 
 $programs = [];
 $programsUnavailable = false;
+$programPageSize = 9;
+$programPage = 1;
+$programTotalPages = 1;
+$requestedProgramPage = $_GET['programas_pagina'] ?? '1';
+if (is_string($requestedProgramPage) && preg_match('/\A[1-9][0-9]*\z/', $requestedProgramPage) === 1) {
+	$validatedProgramPage = filter_var($requestedProgramPage, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+	if (is_int($validatedProgramPage)) $programPage = $validatedProgramPage;
+}
 try {
 	$pdo = obtener_conexion();
-	$statement = $pdo->query(
+	$programTotal = (int) $pdo->query('SELECT COUNT(*) FROM programas WHERE visible = 1')->fetchColumn();
+	$programTotalPages = max(1, (int) ceil($programTotal / $programPageSize));
+	$programPage = min($programPage, $programTotalPages);
+	$statement = $pdo->prepare(
 		'SELECT p.titulo, p.slug, p.resumen, p.descripcion, '
 		. 'a.ruta, a.nombre_almacenado, a.texto_alternativo '
 		. 'FROM programas p '
@@ -57,8 +68,11 @@ try {
 		. 'ORDER BY ap.orden ASC, ap.archivo_id ASC LIMIT 1'
 		. ') '
 		. 'WHERE p.visible = 1 '
-		. 'ORDER BY p.orden ASC, p.updated_at DESC, p.id DESC'
+		. 'ORDER BY p.orden ASC, p.updated_at DESC, p.id DESC LIMIT :limit OFFSET :offset'
 	);
+	$statement->bindValue(':limit', $programPageSize, PDO::PARAM_INT);
+	$statement->bindValue(':offset', ($programPage - 1) * $programPageSize, PDO::PARAM_INT);
+	$statement->execute();
 	$programs = $statement->fetchAll();
 } catch (Throwable) {
 	$programsUnavailable = true;
@@ -77,6 +91,8 @@ try {
 } catch (Throwable) {
 	$ommUnavailable = true;
 }
+
+if ($programsUnavailable && $ommUnavailable) http_response_code(503);
 
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -142,6 +158,15 @@ require_once __DIR__ . '/../includes/header.php';
 					<?php endforeach; ?>
 				<?php endif; ?>
 			</div>
+			<?php if (!$programsUnavailable && $programTotalPages > 1): ?>
+				<nav class="project-pagination" aria-label="Paginación de programas">
+					<ul>
+						<?php if ($programPage > 1): ?><li><a href="programas.php?programas_pagina=<?= $programPage - 1 ?>&amp;omm_pagina=<?= $ommPage ?>#programas-municipales" rel="prev">Anterior</a></li><?php endif; ?>
+						<li><span aria-current="page">Página <?= $programPage ?> de <?= $programTotalPages ?></span></li>
+						<?php if ($programPage < $programTotalPages): ?><li><a href="programas.php?programas_pagina=<?= $programPage + 1 ?>&amp;omm_pagina=<?= $ommPage ?>#programas-municipales" rel="next">Siguiente</a></li><?php endif; ?>
+					</ul>
+				</nav>
+			<?php endif; ?>
 		</div>
 	</section>
 	<section id="omm" class="omm-facebook-section" aria-labelledby="omm-title">
@@ -164,9 +189,9 @@ require_once __DIR__ . '/../includes/header.php';
 				</div>
 				<?php if ($ommTotalPages > 1): ?>
 					<nav class="omm-pagination" aria-label="Paginación de publicaciones de la OMM">
-						<?php if ($ommPage > 1): ?><a href="programas.php?omm_pagina=<?= $ommPage - 1 ?>#omm" rel="prev">Anterior</a><?php endif; ?>
+						<?php if ($ommPage > 1): ?><a href="programas.php?omm_pagina=<?= $ommPage - 1 ?>&amp;programas_pagina=<?= $programPage ?>#omm" rel="prev">Anterior</a><?php endif; ?>
 						<span>Página <?= $ommPage ?> de <?= $ommTotalPages ?></span>
-						<?php if ($ommPage < $ommTotalPages): ?><a href="programas.php?omm_pagina=<?= $ommPage + 1 ?>#omm" rel="next">Siguiente</a><?php endif; ?>
+						<?php if ($ommPage < $ommTotalPages): ?><a href="programas.php?omm_pagina=<?= $ommPage + 1 ?>&amp;programas_pagina=<?= $programPage ?>#omm" rel="next">Siguiente</a><?php endif; ?>
 					</nav>
 				<?php endif; ?>
 				<script src="../assets/js/facebook_posts.js" defer></script>
