@@ -109,6 +109,16 @@ function mensajes_obtener(PDO $pdo,int $id,array $user,bool $lock=false): ?array
     } catch(Throwable) {throw new RuntimeException('No se pudo consultar el mensaje.');}
 }
 
+/** Opciones según el estado persistido, compartidas por la vista y el servicio. */
+function mensajes_estados_permitidos(string $estado): array
+{
+    return match(contacto_repositorio_estado($estado)) {
+        'nuevo'=>['nuevo','en_seguimiento','atendido'],
+        'en_seguimiento'=>['en_seguimiento','atendido'],
+        'atendido'=>['atendido'],
+    };
+}
+
 /** Devuelve false sin UPDATE cuando no hay cambio. Conflicto incluso ante una secuencia A-B-A. */
 function mensajes_cambiar_estado(PDO $pdo,int $id,string $estado,int $revision,array $user): bool
 {
@@ -120,6 +130,7 @@ function mensajes_cambiar_estado(PDO $pdo,int $id,string $estado,int $revision,a
         $row=mensajes_obtener($pdo,$id,$user,true);
         if($row===null)throw new OutOfBoundsException('Mensaje no encontrado.');
         if((int)$row['revision']!==$revision)throw new DomainException('Otro operador modificó el mensaje. Recargue el detalle antes de guardar.');
+        if(!in_array($estado,mensajes_estados_permitidos($row['estado']),true))throw new DomainException($row['estado']==='atendido'?'Este mensaje ya fue atendido. No se puede cambiar su estado.':'Un mensaje gestionado no puede volver al estado Nuevo.');
         $changed=$row['estado']!==$estado;
         if($changed){
             $s=$pdo->prepare('UPDATE mensajes_contacto SET estado=:estado,atendido_por=:usuario,atendido_at='.($estado==='atendido'?'CURRENT_TIMESTAMP':'NULL').',revision=revision+1 WHERE id=:id AND revision=:revision');

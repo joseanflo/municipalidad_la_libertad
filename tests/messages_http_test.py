@@ -153,24 +153,24 @@ with tempfile.TemporaryDirectory(prefix='messages-http-') as temporary:
         assert s==200 and 'ver.php?id=45' in b and 'Atendido' in b
         context=urllib.parse.urlencode(dict(q='TEMP AISLADO 45',estado='atendido',desde='2026-10-01',hasta='2026-10-01',pagina='2'),quote_via=urllib.parse.quote)
         detail='/admin/mensajes/ver.php?id=45&'+context
-        s,b,_=request(editor,detail);te=csrf(b)
+        s,b,_=request(editor,detail)
         assert s==200 and 'Volver a mensajes' in b and 'pagina=2' in b
         s,_,h=request(editor,detail,dict(csrf_token=te,accion='estado',estado='atendido',revision='2'))
-        assert s==303 and h['Location']=='ver.php?id=45&'+context and db('row')==row
-        s,b,_=request(editor,'/admin/mensajes/ver.php?id=45');te=csrf(b)
+        assert s==303 and h['Location']=='index.php?'+context and db('row')==row
+        s,b,_=request(editor,'/admin/mensajes/ver.php?id=45')
         print('PASS atendidos persistentes: búsqueda global, filtros explícitos, logout/login y navegación conservada')
 
-        assert post(editor,'en_seguimiento',2)[0]==303
-        row=db('row');assert row['atendido_por'] is None and row['atendido_at'] is None and row['revision']==3
-        assert post(admin,'nuevo',3,ta)[0]==303
-        assert post(editor,'atendido',0)[0]==409 and db('row')['estado']=='nuevo'
-        assert db('row')['revision']==4
-        notification(admin,45)
+        assert post(editor,'en_seguimiento',2)[0]==409 and db('row')==row
+        assert post(admin,'nuevo',2,ta)[0]==409 and db('row')==row
+        assert post(admin,'atendido',2,ta)[0]==303 and db('row')==row
+        assert post(editor,'atendido',0)[0]==409 and db('row')['estado']=='atendido'
+        assert db('row')['revision']==2
+        notification(admin,44)
         for path in ['/admin/mensajes/ver.php?id=0','/admin/mensajes/ver.php?id[]=45','/admin/mensajes/ver.php?id=999']:
             assert request(editor,path)[0]==404
         assert request(anonymous,'/includes/contact_repository.php?id=45')[1]==''
         assert 'BODY_PRIVATE' not in request(anonymous,'/pages/contacto.php?id=45')[1]
-        print('PASS CSRF, acciones manipuladas, acción de estado cerrada, atención/reapertura, no-op y conflicto A-B-A 409')
+        print('PASS CSRF, acciones manipuladas, estado Atendido final, no-op y conflicto de cierre 409')
         race_code = r'''
 require $argv[1].'/config/database.php';require $argv[1].'/admin/mensajes/includes/functions.php';
 $p=obtener_conexion();if(!str_starts_with($p->query('SELECT DATABASE()')->fetchColumn(),'tmp_messages_http_'))exit(2);
@@ -185,7 +185,7 @@ catch(DomainException){echo 'conflict';}
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
             race_results=list(pool.map(race,[1,2]))
         assert sorted(race_results)==['conflict','updated']
-        notification(admin,44)
+        notification(admin,43)
         print('PASS concurrencia real: dos procesos PDO, una actualización y un conflicto sin sobrescritura')
         # Sin nuevos: solo se modifica la base temporal propia, sin tocar datos municipales.
         clear_code=r'''

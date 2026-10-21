@@ -34,8 +34,9 @@ ma_error(fn()=>mensajes_cambiar_estado($p,1,'atendido',0,$admin),DomainException
 ma_check(mensajes_cambiar_estado($p,1,'atendido',1,$editor),'Editor marca atendido');
 $row=mensajes_obtener($p,1,$admin);ma_check($row['atendido_por']===2&&$row['atendido_at']!==null&&$row['revision']===2,'responsable autenticado y fecha');
 ma_check(!mensajes_cambiar_estado($p,1,'atendido',2,$admin)&&mensajes_obtener($p,1,$admin)['atendido_por']===2,'mismo estado conserva responsable');
-mensajes_cambiar_estado($p,1,'en_seguimiento',2,$admin);$row=mensajes_obtener($p,1,$admin);ma_check($row['atendido_por']===null&&$row['atendido_at']===null,'reapertura limpia atención');
-mensajes_cambiar_estado($p,1,'nuevo',3,$admin);ma_error(fn()=>mensajes_cambiar_estado($p,1,'atendido',0,$editor),DomainException::class);ma_check(mensajes_obtener($p,1,$admin)['revision']===4,'secuencia A-B-A invalida formulario anterior');
+ma_error(fn()=>mensajes_cambiar_estado($p,1,'en_seguimiento',2,$admin),DomainException::class);
+ma_error(fn()=>mensajes_cambiar_estado($p,1,'nuevo',2,$admin),DomainException::class);
+ma_error(fn()=>mensajes_cambiar_estado($p,1,'en_seguimiento',1,$editor),DomainException::class);ma_check(mensajes_obtener($p,1,$admin)===$row,'cierre conserva responsable fechas y revisión ante peticiones obsoletas o manipuladas');
 ma_error(fn()=>mensajes_cambiar_estado($p,1,'eliminado',4,$admin),InvalidArgumentException::class);
 ma_error(fn()=>mensajes_cambiar_estado($p,999,'atendido',0,$admin),OutOfBoundsException::class);
 $p->beginTransaction();ma_error(fn()=>mensajes_cambiar_estado($p,1,'atendido',4,$admin),RuntimeException::class);ma_check($p->inTransaction(),'respeta transacción ajena');$p->rollBack();
@@ -59,4 +60,15 @@ foreach(['read','operation','operation_rollback','commit_false','commit_throw','
  ma_check(($x->query('SELECT COUNT(*) FROM mensajes_contacto')->fetchColumn()==1)===($fault!=='commit_uncertain'),'eliminación fallida recuperada o commit incierto sin falso éxito');
 }
 
+// Matriz completa con ambos roles, sin conexiones ni escrituras municipales.
+foreach([$admin,$editor]as$actor)foreach(['nuevo','en_seguimiento','atendido']as$from)foreach(['nuevo','en_seguimiento','atendido']as$to){
+ $x=new MessagesPDO();$seed=$x->prepare('INSERT INTO mensajes_contacto(id,estado,revision,atendido_por,atendido_at)VALUES(1,?,7,?,?)');$seed->execute([$from,$from==='atendido'?1:null,$from==='atendido'?'2026-10-01 12:00:00':null]);
+ $before=mensajes_obtener($x,1,$actor);$allowed=$from===$to||$from==='nuevo'||($from==='en_seguimiento'&&$to==='atendido');
+ ma_check(in_array($to,mensajes_estados_permitidos($from),true)===$allowed,'opciones coinciden con transición '.$from.' -> '.$to);
+ if(!$allowed){ma_error(fn()=>mensajes_cambiar_estado($x,1,$to,7,$actor),DomainException::class);ma_check(mensajes_obtener($x,1,$actor)===$before&&$x->updates===0,'transición manipulada no escribe');}
+ else{$changed=mensajes_cambiar_estado($x,1,$to,7,$actor);$after=mensajes_obtener($x,1,$actor);ma_check($changed===($from!==$to)&&$after['estado']===$to,'transición permitida '.$actor['rol']);
+ if(!$changed)ma_check($before===$after&&$x->updates===0,'no-op conserva fechas responsable y revisión');
+ else ma_check($after['revision']===8&&$after['atendido_por']===($to==='atendido'?$actor['id']:null)&&($after['atendido_at']!==null)===($to==='atendido'),'atención y revisión coherentes');}
+ ma_check((int)$x->query("SELECT COUNT(*) FROM mensajes_contacto WHERE estado='nuevo'")->fetchColumn()===($allowed?$to==='nuevo':$from==='nuevo')*1,'solo Nuevo cuenta como nuevo');
+}
 echo 'TOTAL '.$count.' comprobaciones'.PHP_EOL;
