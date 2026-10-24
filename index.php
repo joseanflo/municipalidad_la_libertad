@@ -89,12 +89,16 @@ require_once __DIR__ . '/includes/header.php';
 	<section class="coffee-section" aria-labelledby="coffee-title">
 		<div class="coffee-overlay" aria-hidden="true"></div>
 		<div class="container position-relative">
-			<div class="row justify-content-end">
+			<div class="row align-items-center g-4 g-lg-5">
+				<div class="col-lg-5">
+					<div class="coffee-photo-frame">
+						<img class="coffee-photo" src="assets/img/territorio-e-identidad.webp" width="1600" height="1067" alt="Racimos de frutos de café rojos y verdes entre las hojas de un cafeto" loading="lazy" decoding="async">
+					</div>
+				</div>
 				<div class="col-lg-7 reveal-up">
 					<p class="section-label">Territorio e identidad</p>
 					<h2 id="coffee-title">El corazón de una tierra cafetalera</h2>
-					<p class="coffee-copy">La Libertad posee una identidad vinculada con su territorio y la actividad cafetalera.</p>
-					<span class="future-media-note"><i class="bi bi-image" aria-hidden="true"></i> Fotografía oficial próximamente</span>
+					<p class="coffee-copy">En La Libertad, Comayagua, el café forma parte de la identidad local. Su cultivo une el paisaje montañoso con la tradición y el trabajo de las familias caficultoras.</p>
 				</div>
 			</div>
 		</div>
@@ -133,17 +137,12 @@ require_once __DIR__ . '/includes/header.php';
 			<div class="row align-items-center g-5">
 				<div class="col-lg-6 reveal-up">
 					<div class="culture-photo-frame">
-						<div class="culture-placeholder" role="img" aria-label="Espacio reservado para la fotografía del Cuadro de Danza Municipal">
-							<i class="bi bi-image" aria-hidden="true"></i>
-							<span>Fotografía del Cuadro de Danza Municipal</span>
-							<small>Imagen oficial próximamente</small>
-						</div>
+						<img class="culture-photo" src="assets/img/cultura-local.webp" width="1600" height="1200" alt="Grupo de personas con vestidos de colores y camisas, varias con sombreros, posando al aire libre" loading="lazy" decoding="async">
 					</div>
 				</div>
 				<div class="col-lg-5 offset-lg-1 reveal-up reveal-delay-1">
 					<p class="section-label">Cultura local</p>
-					<h2 id="culture-title">Cultura e identidad</h2>
-					<h3 class="culture-title">Cuadro de Danza Municipal</h3>
+					<h2 id="culture-title">Cuadro de Danza Municipal</h2>
 					<p class="culture-copy">El Cuadro de Danza Municipal representa una expresión de nuestra identidad cultural y contribuye a preservar y compartir las tradiciones de nuestro municipio.</p>
 				</div>
 			</div>

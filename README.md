@@ -2,6 +2,218 @@
 
 Sitio web oficial de la Municipalidad de La Libertad, Comayagua, Honduras.
 
+## Arquitectura y continuidad
+
+Este README es la **única referencia principal de continuidad** del repositorio.
+Las reglas permanentes están en [AGENTS.md](AGENTS.md); los documentos de módulos
+amplían contratos técnicos sin ser otras fuentes generales de continuidad.
+
+Actualización documental: **22 de octubre de 2026**. Fuentes: historial disponible
+de este chat, informe consolidado del 21 de octubre, documento anterior leído en
+aquella sesión y solicitud actual de la usuaria. No se dispone de una exportación
+completa de conversaciones ni de todos los adjuntos; lo ausente no se reconstruye.
+
+### Evidencia y entorno
+
+- **Observado ahora:** lectura puntual de Git, archivos y diff; no pruebas
+  funcionales ni consultas HTTP, de datos, ACL o hosting.
+- **Histórico de Codex:** resultados anteriores conservados con sus límites,
+  sin repetirlos para esta actualización.
+- **Decisión de la usuaria:** requisito del historial o de la solicitud actual,
+  diferenciado de su implementación observada.
+- **Propuesta pendiente:** no implica implementación ni autorización para ejecutarla.
+
+Ruta local: `C:\xampp\htdocs\municipalidad_la_libertad`, Windows/XAMPP.
+PHP, HTML/CSS, Bootstrap 5, JavaScript, Fetch API y PDO con MariaDB/MySQL.
+PHP 8.2.12 y MariaDB 10.4.32 son versiones históricas, no comprobadas ahora.
+
+| Ubicación | Responsabilidad |
+| --- | --- |
+| `index.php`, `pages/` | Inicio y páginas públicas. |
+| `includes/` | Composición y servicios públicos de consulta, contacto, archivos y Facebook. |
+| `admin/`, `admin/includes/` | Módulos privados, autenticación, repositorios, recuperación y estadísticas. |
+| `assets/`, `admin/assets/` | Presentación y comportamiento de las interfaces. |
+| `database/schema.sql`, `database/migrations/` | Instalación nueva y cambios por etapa; no ejecutar el esquema entero como actualización. |
+| `uploads/` | Imágenes administrables; las cargas no se versionan. |
+| `tests/` | Pruebas con distintos contratos y alcances; consultar antes de ejecutar. |
+| `tools/` | Herramientas locales preexistentes, fuera del despliegue público. |
+
+PDF, estado antispam/autenticación y logs utilizan almacenamiento privado fuera
+de `htdocs`, por defecto bajo `C:\xampp\private\municipalidad_la_libertad`.
+No se inspeccionaron sus contenidos en esta actualización.
+
+### Contratos e informes existentes
+
+- [Recepción y persistencia de Contacto](includes/contact_repository.md).
+- [Bandeja, transiciones y notificaciones](admin/mensajes/README.md).
+- [Usuarios y autenticación](admin/usuarios/README.md).
+- [Trámites administrativos y públicos](admin/tramites/README.md).
+- [Validación y almacenamiento PDF](admin/includes/document_repository.md).
+- [Informe histórico del Inicio administrativo](tests/dashboard_implementation_report.md).
+- [Informe histórico responsive y teclado administrativo](tests/admin_ui_review.md).
+
+Los estados de Git descritos en informes de implementación pertenecen a su fecha.
+El contrato PDF conserva lenguaje de su etapa inicial sobre un controlador
+«futuro»: `admin/documentos/` ya existe y fue reportado como implementado; esa
+redacción no constituye un pendiente de crear el módulo.
+
+### Decisiones y estado de módulos
+
+El sitio ofrece información institucional, autoridades, proyectos, programas,
+cultura, noticias, trámites, documentos, transparencia y contacto. La referencia
+visual histórica de AM Comayagua orienta, no exige copiar una plantilla. El panel
+gestiona módulos dinámicos; no toda sección estática tiene edición administrativa.
+
+- **Institución y autoridades:** estructura preparada en `pages/municipalidad.php`
+  y `pages/alcalde.php`; contenido oficial por completar/confirmar. Las tarjetas
+  reservadas no acreditan la composición definitiva de la Corporación.
+- **Departamentos y Unidades:** dentro de `pages/alcalde.php#departamentos-unidades`;
+  no página independiente ni directorio supuesto.
+- **Turismo y Cultura:** sección sencilla en Inicio con imagen y texto; no página
+  ni galería turística independiente. Las fotografías recientes se detallan abajo.
+- **Proyectos:** módulo implementado según informes; textos e imágenes del panel,
+  destacado y siete elementos por página. Sin buscador ni detalle individual acordados.
+- **Programas:** implementado según informes; nueve por página, detalle e imágenes
+  administrables en `admin/programas/`.
+- **Noticias y Facebook:** implementación reportada con feed combinado de nueve
+  elementos; noticias municipales con detalle/galería. Facebook se administra y
+  asigna desde el panel, no se sincroniza automáticamente de forma completa.
+  Inicio muestra hasta tres publicaciones; OMM, seis por página en
+  `pages/programas.php#omm`, independiente de programas. Un registro admite varias
+  asignaciones; su visualización depende también de Facebook.
+- **Servicios:** Trámites y Documentos implementados según informes, con catálogos
+  independientes. Trámites: búsqueda, nueve por página y detalle; Documentos:
+  búsqueda, categoría, 24 por página y descarga controlada de PDF visibles.
+- **Transparencia:** enlace al Portal Único del IAIP en `pages/transparencia.php`;
+  no repositorio local que sustituya ese portal.
+- **Contacto:** recepción en MariaDB; permisos, flujo definitivo y retorno al
+  listado en el contrato de Mensajes enlazado arriba. No existen respuestas por
+  correo implementadas. La solución antigua Gmail/SMTP/PHPMailer fue retirada
+  según los informes y el contrato de recepción.
+- **Usuarios:** módulo implementado según informes, exclusivo de Administrador
+  para altas, edición, contraseña y estado; sin eliminación definitiva. Conservar
+  protección del último Administrador, revocación y caducidad de sesiones.
+- **Inicio administrativo:** agregados por rol; Usuarios solo para Administrador;
+  fallos como «No disponible». Campanita exclusiva de Nuevos. OMM es un subconjunto
+  de Facebook: no sumar sus totales como contenidos distintos.
+- **WhatsApp:** botón flotante deseado, pendiente de número institucional confirmado
+  y de implementación; no usar números personales o ajenos.
+
+### Git y cambios locales al actualizar este documento
+
+**Observado ahora:** rama `main`, HEAD
+`2cbcc11060ffb6d704cdc4a5cb948f8c389581e4`, mensaje
+`Ajusta navegación y cierre definitivo de mensajes de Contacto`.
+La referencia **local** `origin/main` coincide. No se consultó el servidor remoto
+ni se hizo fetch, staging, commit o push.
+
+Remoto `origin` observado: <https://github.com/joseanflo/municipalidad_la_libertad.git>.
+La usuaria identifica `2cbcc11` como último respaldo confirmado en el historial.
+El informe anterior citaba `7791108`: queda superado como último estado local,
+sin convertir `origin/main` local en prueba de sincronización actual con GitHub.
+
+Cambios **preexistentes sin commit**, observados en el diff:
+
+| Archivos | Alcance |
+| --- | --- |
+| `index.php`, `assets/css/styles.css` | Fotografías estáticas de café y Cultura; composición, títulos y texto. |
+| `assets/js/main.js`, `assets/css/styles.css` | Animaciones repetibles, referencias de posición observadas y tratamiento de foco, fallos y movimiento reducido. |
+| `admin/assets/css/admin.css` | Contenedores circulares del logo en navegación y login. |
+| `admin/login.php` | Texto de acceso que pide correo electrónico y contraseña. |
+
+Sin seguimiento preexistentes: `assets/img/territorio-e-identidad.webp`,
+`assets/img/cultura-local.webp`, `tests/public_reveal_test.js`,
+`tools/local/Prepare-M1HttpPhase1.ps1` y `tools/local/Test-M1MockAcl.ps1`.
+No están incluidos en HEAD ni se afirma que estén respaldados remotamente o
+probados en esta sesión. Esta intervención añade únicamente documentación,
+que tampoco constituye por sí misma un respaldo remoto.
+
+### Imágenes y animaciones recientes
+
+**Observado ahora:** Inicio referencia WebP estáticos en `assets/img/`:
+`territorio-e-identidad.webp` (199010 bytes, dimensiones declaradas 1600 × 1067)
+y `cultura-local.webp` (347546 bytes, dimensiones declaradas 1600 × 1200).
+Se leyeron referencias y tamaños; no se volvieron a validar visualmente calidad,
+dimensiones internas, procedencia o derechos de uso.
+
+**Reportado por la usuaria según informe previo:** fotografías optimizadas en
+WebP, originales conservados fuera del proyecto. No se recuperó su ruta ni se
+verificó esa conservación. No hay un procedimiento operativo de respaldo o
+migración de imágenes definido por esta documentación.
+
+Clasificación orientativa, no inventario exhaustivo: esas fotografías son fijas;
+las cargas de proyectos, programas y noticias son administrables; embeds y recursos
+de terceros son externos. El inventario previo a cambios se exige en AGENTS.
+
+**Decisión vigente de animación:** repetir al salir y regresar, sin ocultar
+tardíamente contenido ya visible ni producir parpadeos, conservando visibilidad
+sin JavaScript y movimiento reducido. El diff contiene una implementación orientada
+a ello y existe `tests/public_reveal_test.js`; no se ejecutó ni se certificó su
+comportamiento en esta revisión documental.
+
+### Validaciones históricas y límites
+
+- **H1:** corregido en `3e8390810ec6c2f42703ad49b1ab439aa50923dd` en listados
+  de Proyectos, Programas, Noticias y Facebook y creación de Facebook. Reportadas
+  1670 comprobaciones de `tests/admin_legacy_rollback_test.php` y regresiones.
+  Recuperación compartida en `admin/includes/edit_changes.php`.
+- **Público:** reportadas correcciones de paginación, 503 ante fallo total,
+  independencia de catálogos, navegación sin JavaScript/Bootstrap, contraste,
+  gutters móviles y apartado activo de detalles. Referencias:
+  `tests/public_modules_functional_test.cjs`, `tests/public_accessibility_test.cjs`,
+  `tests/public_responsive_test.cjs`, `tests/public_final_adjustments_test.cjs`.
+- **Administrador:** reportadas 28 rutas y 174 vistas a 390/768/1280 px, roles,
+  foco y diálogos; ver informe enlazado. Inicio: 31 comprobaciones y agregados
+  de lectura en MariaDB.
+- **Contacto, commit 2cbcc11:** se leyó el código de transiciones y retorno;
+  existen `tests/messages_admin_test.php`, `tests/messages_detail_test.php` y
+  `tests/messages_http_test.py`. No se ejecutaron ahora.
+- **M1/M2:** resultados y límites históricos específicos en las secciones inferiores.
+
+Las vistas históricas usaron principalmente Edge/Windows y tamaños simulados;
+no acreditan todos los dispositivos, lectores de pantalla o certificación WCAG.
+SQLite aislado no verifica bloqueos InnoDB. Algunas suites MariaDB/HTTP utilizan
+bases temporales propias: consultar su contrato. No ejecutar por defecto
+`tests/tramites_mariadb_integration.php --run-hidden-fixtures`, que escribe fixtures
+en la base configurada. Ninguna cifra histórica certifica cambios posteriores.
+
+### Pendientes por dependencia
+
+1. **Contenido y revisión editorial:** recibir/confirmar textos institucionales,
+   autoridades completas, dependencias, contactos, fotografías y derechos, trámites,
+   proyectos, programas, documentos y noticias autorizados. Revisar pruebas antes
+   de producción. Ejemplos históricos: «Documento de prueba actualizado 2»,
+   «PRUEBAS», «Noticia 2» y «Prueba 2»; no se consultó su visibilidad actual.
+2. **Trabajo local reciente:** revisar/validar dentro de un bloque autorizado los
+   cambios de Inicio, animaciones y logo; decidir versionado por separado.
+3. **Decisiones institucionales:** número de WhatsApp, privacidad y conservación
+   documental; no hay plazo formal proporcionado ni borrado automático.
+4. **Propuesta no implementada:** responder por correo desde el panel y asignar
+   Atendido automáticamente solo tras envío confirmado. Requiere definición y
+   autorización, además de revisar el problema previo de correo cuyo error exacto
+   no se recuperó. No sustituye el flujo manual implementado ni autoriza a
+   reintroducir Gmail/SMTP/PHPMailer por suposición.
+5. **Hosting disponible:** identidad, almacenamiento privado, handler PHP,
+   errores/logs y rotación, HTTPS/cookies/proxy, límites de subida/descarga,
+   protección HTTP y dependencias externas. Ver detalles en las secciones inferiores.
+6. **Publicación:** verificar esquema y migraciones por entorno con respaldo
+   restaurable, transferir archivos necesarios fuera de Git y comprobar flujos
+   reales. Las migraciones locales reportadas de idempotencia, revisión de mensajes
+   y `auth_version` no migraron el hosting. No reaplicar a ciegas. Cierre integrado
+   después de esos trabajos, con autorización de despliegue.
+
+La estrategia operativa de respaldo y restauración para producción de base,
+subidas, PDF y permisos sigue por concretar; los respaldos puntuales históricos
+no equivalen a un procedimiento completo implementado.
+
+### Punto de continuidad
+
+La prioridad actual es consolidar documentación, sin cambiar implementación.
+La pausa y respaldo de `7791108` ya no describen el último commit local: la nueva
+solicitud confirma continuidad posterior con `2cbcc11` y los cambios enumerados.
+La próxima tarea funcional debe delimitarse con la usuaria, sin ejecutar por
+defecto propuestas de correo, scripts M1 ni auditorías.
+
 ## Protección HTTP de archivos internos
 
 El `.htaccess` de la raíz requiere Apache 2.4, `mod_rewrite`, `mod_authz_core`
