@@ -24,6 +24,19 @@ La revocación se aplica en la próxima petición protegida; no cancela una peti
 
 ## Caducidad
 
+El cierre voluntario compartido exige confirmación para Administrador y Editor.
+El diálogo reutiliza el estilo del panel, enfoca Cancelar y permite Escape sin
+cerrar sesión. Sin JavaScript, el primer POST con CSRF presenta una confirmación
+en servidor; solo el POST confirmado destruye la sesión. El login consume una
+única vez «Has cerrado sesión correctamente», guardado en una sesión anónima
+nueva después del cierre. Caducidad y revocación no generan ese aviso.
+
+`php tests/logout_confirmation_test.php` utiliza la fixture CLI con SQLite en
+memoria y sesiones temporales para ambos roles, CSRF, confirmación sin JavaScript,
+sesiones vencidas, aviso de una presentación y rechazo del acceso anónimo.
+`node tests/logout_confirmation_test.js` comprueba el diálogo y envíos repetidos
+con un DOM simulado. No sustituyen una prueba de navegador para cada rol.
+
 30 minutos de inactividad y 12 horas absolutas, comprobadas en servidor con límites exactos. Las marcas futuras, incoherentes, ausentes o una versión distinta invalidan la sesión. Las peticiones normales autenticadas renuevan actividad; no se afirma detectar físicamente al usuario. El endpoint fijo de notificaciones pasa actividadHumana=false desde código servidor, no desde parámetros manipulables: valida y puede expirar la sesión, pero no renueva actividad. Se conservan cookies protegidas, CSRF, regeneración de ID al login y logout por POST. No se depende de session.gc_maxlifetime.
 
 ## Intentos de login

@@ -59,6 +59,13 @@ redacción no constituye un pendiente de crear el módulo.
 
 ### Decisiones y estado de módulos
 
+Actualización puntual del **24 de octubre de 2026**, con información proporcionada
+por la usuaria: Misión y Visión en Municipalidad; dirección, correo, horario y
+ubicación de Contacto. El teléfono conserva «Información oficial próximamente»
+hasta su confirmación. Google Maps utiliza el enlace y el iframe suministrados;
+dirección y «Cómo llegar» permanecen disponibles aunque el mapa externo no cargue.
+No se incorporan envíos por correo ni cambios al formulario de recepción.
+
 El sitio ofrece información institucional, autoridades, proyectos, programas,
 cultura, noticias, trámites, documentos, transparencia y contacto. La referencia
 visual histórica de AM Comayagua orienta, no exige copiar una plantilla. El panel

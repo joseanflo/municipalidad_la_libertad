@@ -257,9 +257,9 @@ html:not(.navigation-enhanced) .nav-item.dropdown > .dropdown-menu {
 .culture-placeholder small { color: var(--color-muted); font-size: .64rem; letter-spacing: .08em; }
 .culture-title { margin: 2.1rem 0 .9rem; color: var(--color-green-950); font-size: 1.55rem; font-weight: 400; line-height: 1.2; }
 .culture-copy { max-width: 31rem; margin: 0; color: var(--color-muted); font-size: 1.1rem; line-height: 1.75; }
-.coffee-section .coffee-copy, .culture-section .culture-copy { text-align: left; text-align-last: left; }
+.coffee-section .coffee-copy, .culture-section .culture-copy, .values-section .institution-card p { text-align: left; text-align-last: left; }
 @media (min-width: 1200px) {
-    .coffee-section .coffee-copy, .culture-section .culture-copy { text-align: justify; hyphens: auto; }
+    .coffee-section .coffee-copy, .culture-section .culture-copy, .values-section .institution-card p { text-align: justify; hyphens: auto; }
 }
 
 .transparency-intro-section { padding: 7rem 0; background: var(--color-cream-light); }
@@ -306,10 +306,19 @@ html:not(.navigation-enhanced) .nav-item.dropdown > .dropdown-menu {
 .contact-info-item span { margin-top: .25rem; color: var(--color-muted); font-family: Arial, sans-serif; font-size: .75rem; line-height: 1.5; }
 .contact-location-section { padding: 7rem 0; background: var(--color-cream); }
 .contact-location-copy { max-width: 30rem; margin: 1.4rem 0 0; color: var(--color-muted); font-size: 1.1rem; line-height: 1.7; }
-.contact-map-placeholder { display: flex; min-height: 310px; flex-direction: column; align-items: center; justify-content: center; gap: .7rem; color: var(--color-green-700); background: linear-gradient(135deg, #edf3ed, #f8f7f1); border: 1px solid rgba(18, 59, 49, .12); box-shadow: var(--shadow-soft); font-family: Arial, sans-serif; text-align: center; }
-.contact-map-placeholder i { color: var(--color-gold-400); font-size: 2.5rem; }
-.contact-map-placeholder strong { color: var(--color-green-950); font-family: Georgia, 'Times New Roman', serif; font-size: 1.35rem; font-weight: 400; }
-.contact-map-placeholder span { color: var(--color-muted); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; }
+.contact-map-block { border: 1px solid rgba(18, 59, 49, .12); box-shadow: var(--shadow-soft); }
+.contact-map { display: block; width: 100%; height: 360px; border: 0; }
+.contact-map-info { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; padding: 1.25rem; color: var(--color-white); background: var(--color-green-950); }
+.contact-map-address { display: flex; flex: 1 1 12rem; align-items: flex-start; gap: .6rem; margin: 0; font-size: 1rem; line-height: 1.5; }
+.contact-map-address i { flex: 0 0 auto; color: var(--color-gold-300); }
+.contact-map-info .contact-directions { flex: 0 0 auto; min-height: 44px; white-space: nowrap; }
+.contact-map-info .contact-directions:hover, .contact-map-info .contact-directions:focus { transform: none; }
+.contact-map-info .contact-directions:focus-visible { outline: 2px solid var(--color-white); outline-offset: 3px; }
+@media (max-width: 991.98px) {
+    .contact-map-info { flex-direction: column; align-items: flex-start; }
+    .contact-map-address { flex-basis: auto; }
+}
+.contact-info-item > div { min-width: 0; overflow-wrap: anywhere; }
 
 .home-news-section, .news-list-section { padding: 7rem 0; background: var(--color-white); }
 .news-list-section { background: var(--color-cream); }
@@ -426,6 +435,10 @@ html:not(.navigation-enhanced) .nav-item.dropdown > .dropdown-menu {
 .card-kicker { color: var(--color-gold-400); font-family: Arial, sans-serif; font-size: .7rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
 .institution-card h3 { margin: 3.5rem 0 1rem; color: var(--color-green-950); font-size: 2rem; font-weight: 400; }
 .institution-card p { max-width: 27rem; margin: 0; color: var(--color-muted); font-size: 1.05rem; line-height: 1.7; }
+.values-section .institution-card { min-height: 0; }
+.values-section .institution-card h3 { margin-top: 0; }
+.values-section .institution-card p { max-width: none; hyphens: none; }
+.values-section .institution-card p + p { margin-top: 1rem; }
 .identity-section { padding: 7rem 0; color: var(--color-white); background: linear-gradient(118deg, var(--color-green-900), var(--color-green-500)); }
 .identity-section h2 { color: var(--color-white); }
 .identity-section .section-label { color: var(--color-gold-300); }
@@ -668,7 +681,7 @@ html:not(.navigation-enhanced) .nav-item.dropdown > .dropdown-menu {
 	.transparency-portal-line { right: 1.5rem; bottom: 1.5rem; }
 	.contact-form-panel { padding: 1.5rem; }
 	.contact-info-panel { padding: 2rem 0 0 1.25rem; }
-	.contact-map-placeholder { min-height: 260px; }
+	.contact-map { height: 280px; }
 	[id] { scroll-margin-top: 4.75rem; }
 }
 

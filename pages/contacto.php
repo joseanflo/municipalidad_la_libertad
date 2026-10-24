@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/contact_form.php';
 try { [$contactIssued, $contactNotice] = contacto_iniciar(); }
 catch (Throwable) { http_response_code(503); $contactIssued = ['token' => '']; $contactNotice = ['error', 'El formulario no está disponible temporalmente.']; }
+$contactAddress = 'Barrio El Centro, frente al parque central.';
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
@@ -76,10 +77,10 @@ require_once __DIR__ . '/../includes/header.php';
 						<p class="section-label">Canales institucionales</p>
 						<h2 id="contact-info-title">Información de contacto</h2>
 						<div class="contact-info-list">
-							<div class="contact-info-item"><i class="bi bi-geo-alt" aria-hidden="true"></i><div><strong>Dirección</strong><span>Información oficial próximamente</span></div></div>
+							<div class="contact-info-item"><i class="bi bi-geo-alt" aria-hidden="true"></i><div><strong>Dirección</strong><span><?= htmlspecialchars($contactAddress, ENT_QUOTES, 'UTF-8') ?></span></div></div>
 							<div class="contact-info-item"><i class="bi bi-telephone" aria-hidden="true"></i><div><strong>Teléfono</strong><span>Información oficial próximamente</span></div></div>
-							<div class="contact-info-item"><i class="bi bi-envelope" aria-hidden="true"></i><div><strong>Correo electrónico</strong><span>Información oficial próximamente</span></div></div>
-							<div class="contact-info-item"><i class="bi bi-clock" aria-hidden="true"></i><div><strong>Horario de atención</strong><span>Información oficial próximamente</span></div></div>
+							<div class="contact-info-item"><i class="bi bi-envelope" aria-hidden="true"></i><div><strong>Correo electrónico</strong><span><a href="mailto:libalcaldiamunicipal@gmail.com">libalcaldiamunicipal@gmail.com</a></span></div></div>
+							<div class="contact-info-item"><i class="bi bi-clock" aria-hidden="true"></i><div><strong>Horario de atención</strong><span>Lunes a viernes: de 8:00 a. m. a 4:00 p. m.</span><span>Sábados: de 8:00 a. m. a 12:00 p. m.</span></div></div>
 						</div>
 					</aside>
 				</div>
@@ -93,10 +94,16 @@ require_once __DIR__ . '/../includes/header.php';
 				<div class="col-lg-5 reveal-up">
 					<p class="section-label">Referencia territorial</p>
 					<h2 id="location-title">Ubicación</h2>
-					<p class="contact-location-copy">La ubicación oficial de la Alcaldía será incorporada próximamente.</p>
+					<p class="contact-location-copy">Encuentra nuestras oficinas</p>
 				</div>
 				<div class="col-lg-6 offset-lg-1 reveal-up reveal-delay-1">
-					<div class="contact-map-placeholder" role="img" aria-label="Espacio reservado para el mapa de ubicación oficial"><i class="bi bi-map" aria-hidden="true"></i><strong>Mapa de ubicación</strong><span>Ubicación oficial próximamente</span></div>
+					<div class="contact-map-block">
+						<iframe class="contact-map" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3491.4578341898605!2d-87.61334422542429!3d14.758520473191867!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8f65f6b72379bc99%3A0xd887da56915f151d!2sPalacio%20Municipal%20de%20La%20Libertad%2C%20Comayagua!5e1!3m2!1ses!2shn!4v1792854272505!5m2!1ses!2shn" title="Ubicación del Palacio Municipal de La Libertad, Comayagua" width="600" height="360" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+						<div class="contact-map-info">
+							<p class="contact-map-address"><i class="bi bi-geo-alt" aria-hidden="true"></i><span><?= htmlspecialchars(rtrim($contactAddress, '.'), ENT_QUOTES, 'UTF-8') ?></span></p>
+							<a class="btn btn-primary-custom contact-directions" href="https://maps.app.goo.gl/skmKk4V2AkYmmAAx6" target="_blank" rel="noopener noreferrer">Cómo llegar<span class="visually-hidden"> (se abre en una pestaña nueva)</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>

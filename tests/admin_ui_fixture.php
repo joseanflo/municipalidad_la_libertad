@@ -4,7 +4,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $case = json_decode($argv[1] ?? '{}', true, 32, JSON_THROW_ON_ERROR);
 $route = $case['route'] ?? 'index.php';
-$allowed = ['index.php','login.php','mensajes/index.php','mensajes/ver.php','mensajes/eliminar.php',
+$allowed = ['index.php','login.php','logout.php','mensajes/index.php','mensajes/ver.php','mensajes/eliminar.php',
     'usuarios/index.php','usuarios/crear.php','usuarios/editar.php','usuarios/contrasena.php','usuarios/estado.php'];
 foreach (['proyectos','programas','noticias','publicaciones_facebook','documentos','tramites'] as $module)
     foreach (['index','crear','editar'] as $view) $allowed[] = "$module/$view.php";
@@ -19,7 +19,8 @@ register_shutdown_function(static function() use (&$files,&$dirs,&$started,&$has
     foreach(glob($temp.'/sessions/sess_*')?:[] as $p) if(is_file($p)&&!is_link($p))$files[]=$p;
     $clean=true;foreach(array_reverse(array_unique($files))as$p)if(is_file($p)&&!unlink($p))$clean=false;
     foreach(array_reverse($dirs)as$p)if(!rmdir($p))$clean=false;
-    echo json_encode(['status'=>http_response_code()?:200,'html'=>$html,'fatal'=>error_get_last(),'clean'=>$clean,'hashes'=>$hashes],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
+    echo json_encode(['status'=>http_response_code()?:200,'html'=>$html,'fatal'=>error_get_last(),'clean'=>$clean,'hashes'=>$hashes,
+        'authenticated'=>isset($_SESSION['admin_user_id']), 'logoutNotice'=>($_SESSION['admin_logout_aviso']??false)===true],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
 });
 $mkdir($temp);
 $copyTree = function(string $src,string $dst) use (&$copyTree,$mkdir,$write,&$hashes,$root): void {
@@ -85,6 +86,18 @@ $_SERVER['REQUEST_METHOD']='GET';$_SERVER['SCRIPT_NAME']='/admin/'.$route;$_SERV
 $_GET=['id'=>(string)($case['id']??2),'revision'=>'0']; if($case['empty']??false)$_GET=['q'=>'SIN_COINCIDENCIA_SINTETICA'];
 require $temp.'/admin/includes/auth.php';
 if($route!=='login.php')$_SESSION=admin_auth_sesion_nueva($case['role']==='Administrador'?1:2,'0',time());
+if(isset($case['logout_case'])){
+    $mode=$case['logout_case'];
+    if($route==='logout.php'){
+        $_SERVER['REQUEST_METHOD']=$mode==='get'?'GET':'POST';
+        $_POST=['csrf_token'=>$mode==='csrf'?'invalid':admin_token_csrf()];
+        if(in_array($mode,['confirm','expired','anonymous','bad_confirmation'],true))$_POST['confirmacion']=$mode==='bad_confirmation'?'no':'si';
+        if($mode==='expired')$_SESSION['admin_last_human_at']=time()-1800;
+        if($mode==='anonymous')unset($_SESSION['admin_user_id']);
+    }
+    if($route==='login.php' && $mode==='notice')$_SESSION['admin_logout_aviso']=true;
+    if($route==='index.php' && $mode==='anonymous')$_SESSION=[];
+}
 if($case['validation_error']??false){
     if($route!=='proyectos/crear.php')throw new RuntimeException('Unsupported invalid-form fixture');
     $_SERVER['REQUEST_METHOD']='POST';$_POST=['csrf_token'=>admin_token_csrf(),'titulo'=>'','orden'=>'-1'];

@@ -147,7 +147,7 @@ with tempfile.TemporaryDirectory(prefix='messages-http-') as temporary:
             assert 'ver.php?id=45' not in request(c,'/admin/mensajes/index.php?estado=nuevo&q=TEMP+AISLADO+45')[1]
             assert 'ver.php?id=45' in request(c,'/admin/mensajes/index.php?estado=atendido&q=TEMP+AISLADO+45')[1]
         # Cerrar e iniciar sesión no cambia la visibilidad ni la persistencia.
-        assert request(editor,'/admin/logout.php',dict(csrf_token=te))[0]==303
+        assert request(editor,'/admin/logout.php',dict(csrf_token=te,confirmacion='si'))[0]==303
         login(editor,'editor')
         s,b,_=request(editor,'/admin/mensajes/index.php?q=TEMP+AISLADO+45')
         assert s==200 and 'ver.php?id=45' in b and 'Atendido' in b
@@ -290,7 +290,7 @@ catch(OutOfBoundsException){echo 'conflict';}
         assert request(probe,'/admin/logout.php')[0]==400
         s,b,_=request(probe,'/admin/index.php');token=csrf(b)
         assert request(probe,'/admin/logout.php',dict(csrf_token='invalid'))[0]==400
-        assert request(probe,'/admin/logout.php',dict(csrf_token=token))[0]==303
+        assert request(probe,'/admin/logout.php',dict(csrf_token=token,confirmacion='si'))[0]==303
         assert request(probe,'/admin/mensajes/notificaciones.php')[0]==303
         failed=client()
         for i in range(8):

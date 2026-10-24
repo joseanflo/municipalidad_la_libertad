@@ -44,8 +44,8 @@
 		<div class="container">
 			<div class="section-heading reveal-up"><p class="section-label">Principios institucionales</p><h2>Misión y visión</h2></div>
 			<div class="row g-4">
-				<div class="col-md-6 reveal-up reveal-delay-1"><article class="institution-card"><span class="card-kicker">Misión</span><h3>Misión</h3><p>Contenido institucional pendiente de proporcionar por la Municipalidad.</p></article></div>
-				<div class="col-md-6 reveal-up reveal-delay-2"><article class="institution-card"><span class="card-kicker">Visión</span><h3>Visión</h3><p>Contenido institucional pendiente de proporcionar por la Municipalidad.</p></article></div>
+				<div class="col-md-6 reveal-up reveal-delay-1"><article class="institution-card"><h3>Misión</h3><p>Somos una institución que, a través de la prestación de servicios públicos, es responsable del desarrollo integral del municipio mediante la ejecución de políticas, estrategias, programas e intervenciones de carácter participativo y sostenible, dirigidos a promover el bienestar integral de sus habitantes y ofrecer mejores niveles de vida.</p></article></div>
+				<div class="col-md-6 reveal-up reveal-delay-2"><article class="institution-card"><h3>Visión</h3><p>Ser una Alcaldía Municipal que promueva el desarrollo integral de la comunidad mediante programas, planes y proyectos, con una gestión eficiente, transparente y participativa, posicionando a La Libertad como un municipio ordenado, seguro, moderno, competitivo y saludable, donde se fomenten la cultura, los principios éticos y los valores.</p><p>Ser una institución comprometida con la sociedad liberteña y con una administración transparente, con el fin de atraer inversión y cooperación interna y externa, manteniendo un vínculo permanente de comunicación a nivel sectorial y nacional.</p></article></div>
 			</div>
 		</div>
 	</section>

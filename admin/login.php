@@ -55,6 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $passwordNotice=admin_sesion_consumir('usuarios_password_aviso');
+$logoutNotice=admin_sesion_consumir('admin_logout_aviso') === true;
 ?>
 <!doctype html>
 <html lang="es">
@@ -80,6 +81,7 @@ $passwordNotice=admin_sesion_consumir('usuarios_password_aviso');
         <section class="login-panel" aria-labelledby="login-title">
             <h1 id="login-title">Acceso administrativo</h1>
             <p class="login-intro">Ingresa tu correo electrónico y contraseña para continuar.</p>
+            <?php if ($logoutNotice): ?><p class="admin-alert" role="status">Has cerrado sesión correctamente</p><?php endif; ?>
             <?php if(is_string($passwordNotice)): ?><p class="admin-alert" role="status"><?= admin_escapar($passwordNotice) ?></p><?php endif; ?>
         <?php if ($error): ?>
             <p class="login-error" role="alert">No se pudo iniciar sesión. Verifica los datos e intenta nuevamente.</p>

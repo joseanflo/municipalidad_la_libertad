@@ -46,7 +46,7 @@ $adminMessageLabel=$adminMessageNewCount===null?'Mensajes de contacto. Conteo no
                         <span class="account-name"><?= admin_escapar((string) $user['nombre']) ?></span>
                         <span class="account-role"><?= admin_escapar((string) $user['rol']) ?></span>
                     </div>
-                    <form method="post" action="<?= admin_escapar((string) ($adminBasePath ?? '')) ?>logout.php" class="logout-form">
+                    <form method="post" action="<?= admin_escapar((string) ($adminBasePath ?? '')) ?>logout.php" class="logout-form" data-logout-confirm>
                         <input type="hidden" name="csrf_token" value="<?= admin_escapar(admin_token_csrf()) ?>">
                         <button class="logout-button" type="submit">Cerrar sesión</button>
                     </form>
