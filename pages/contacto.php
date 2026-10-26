@@ -78,7 +78,7 @@ require_once __DIR__ . '/../includes/header.php';
 						<h2 id="contact-info-title">Información de contacto</h2>
 						<div class="contact-info-list">
 							<div class="contact-info-item"><i class="bi bi-geo-alt" aria-hidden="true"></i><div><strong>Dirección</strong><span><?= htmlspecialchars($contactAddress, ENT_QUOTES, 'UTF-8') ?></span></div></div>
-							<div class="contact-info-item"><i class="bi bi-telephone" aria-hidden="true"></i><div><strong>Teléfono</strong><span>Información oficial próximamente</span></div></div>
+							<div class="contact-info-item"><i class="bi bi-telephone" aria-hidden="true"></i><div><strong>Teléfono</strong><span><a href="tel:+50499715633">9971-5633</a></span></div></div>
 							<div class="contact-info-item"><i class="bi bi-envelope" aria-hidden="true"></i><div><strong>Correo electrónico</strong><span><a href="mailto:libalcaldiamunicipal@gmail.com">libalcaldiamunicipal@gmail.com</a></span></div></div>
 							<div class="contact-info-item"><i class="bi bi-clock" aria-hidden="true"></i><div><strong>Horario de atención</strong><span>Lunes a viernes: de 8:00 a. m. a 4:00 p. m.</span><span>Sábados: de 8:00 a. m. a 12:00 p. m.</span></div></div>
 						</div>

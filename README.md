@@ -61,10 +61,36 @@ redacción no constituye un pendiente de crear el módulo.
 
 Actualización puntual del **24 de octubre de 2026**, con información proporcionada
 por la usuaria: Misión y Visión en Municipalidad; dirección, correo, horario y
-ubicación de Contacto. El teléfono conserva «Información oficial próximamente»
-hasta su confirmación. Google Maps utiliza el enlace y el iframe suministrados;
+ubicación de Contacto. El **26 de octubre de 2026** se incorporó el teléfono
+`9971-5633`, con enlace `tel:+50499715633`, proporcionado por la usuaria, sin
+verificación independiente ni autorización para utilizarlo como WhatsApp.
+Google Maps utiliza el enlace y el iframe suministrados;
 dirección y «Cómo llegar» permanecen disponibles aunque el mapa externo no cargue.
 No se incorporan envíos por correo ni cambios al formulario de recepción.
+
+Actualización puntual del **26 de octubre de 2026**: fotografía estática en
+«Nuestra Municipalidad» y textos de orígenes, economía, tradiciones y geografía
+en «Nuestra historia», proporcionados por la usuaria a partir de información
+municipal. Se utiliza `assets/img/nuestra-municipalidad.webp`, sin administración
+de esa imagen desde el panel. No se añadieron hechos ni se verificaron estas
+afirmaciones históricas contra fuentes externas en esta intervención.
+El JPEG original quedó íntegro en la carpeta existente
+`C:\Users\HP VICTUS\Pictures\Municipalidad La Libertad - Originales de Inicio`,
+con tamaño y SHA-256 verificados; no forma parte de los recursos públicos.
+
+«Nuestra identidad» incorpora tres imágenes estáticas proporcionadas por la
+usuaria: `identidad-adoquin.webp`, `identidad-cafe.webp` e
+`identidad-iglesia.webp`, con carga diferida, presentadas mediante un carrusel
+con avance cada 7 segundos y controles anterior, siguiente y Pausar/Reanudar.
+Solo avanza con al menos un 60 % del carrusel visible y la pestaña activa;
+cursor y pérdida de visibilidad pausan temporalmente. La interacción manual,
+el foco o movimiento reducido suspenden el avance hasta Reanudar expresamente.
+La transición de opacidad dura 180 ms y se omite con movimiento reducido.
+Sin JavaScript quedan visibles las tres.
+No es una galería administrable ni incorpora administración desde el panel.
+Los nombres y textos alternativos describen lo observado, sin atribuirles una
+procedencia oficial no confirmada. Sus originales se conservan en la carpeta
+de Imágenes indicada arriba, con tamaño y SHA-256 comprobados.
 
 El sitio ofrece información institucional, autoridades, proyectos, programas,
 cultura, noticias, trámites, documentos, transparencia y contacto. La referencia
