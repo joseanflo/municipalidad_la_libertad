@@ -31,6 +31,8 @@ document.addEventListener('DOMContentLoaded', () => {
 			return {
 				dropdown,
 				toggle,
+				link: dropdown.querySelector('.nav-link'),
+				returningFocus: false,
 				instance: bootstrap.Dropdown.getOrCreateInstance(toggle),
 				closeTimer: null
 			};
@@ -66,18 +68,34 @@ document.addEventListener('DOMContentLoaded', () => {
 	};
 
 	if (window.matchMedia('(min-width: 992px)').matches) {
+		// Bootstrap delegates Escape in document capture: handle our desktop link first.
+		window.addEventListener('keydown', (event) => {
+			if (event.key !== 'Escape') return;
+			const state = dropdownStates.find(({ dropdown }) => dropdown.contains(event.target));
+			if (!state) return;
+			event.preventDefault();
+			event.stopPropagation();
+			cancelClose(state);
+			state.instance.hide();
+			state.returningFocus = true;
+			try { state.link.focus(); } finally { state.returningFocus = false; }
+		}, true);
 		dropdownStates.forEach((state) => {
 			state.dropdown.addEventListener('mouseenter', () => openDropdown(state));
 			state.dropdown.addEventListener('mouseleave', () => scheduleClose(state));
-			state.dropdown.addEventListener('focusin', () => openDropdown(state));
+			state.dropdown.addEventListener('focusin', (event) => {
+				// Bootstrap returns focus here after Escape; do not reopen the menu.
+				cancelClose(state);
+				if (!state.returningFocus && event.target !== state.toggle) openDropdown(state);
+			});
 			state.dropdown.addEventListener('focusout', (event) => {
 				if (!state.dropdown.contains(event.relatedTarget)) scheduleClose(state);
 			});
-			state.toggle.addEventListener('keydown', (event) => {
-				if (event.key === 'Escape') {
-					cancelClose(state);
-					state.instance.hide();
-					state.toggle.focus();
+			state.dropdown.addEventListener('keydown', (event) => {
+				if (event.target === state.link && (event.key === ' ' || event.key === 'ArrowDown')) {
+					event.preventDefault();
+					openDropdown(state);
+					state.dropdown.querySelector('.dropdown-item')?.focus();
 				}
 			});
 		});

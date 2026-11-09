@@ -97,11 +97,46 @@ cultura, noticias, trámites, documentos, transparencia y contacto. La referenci
 visual histórica de AM Comayagua orienta, no exige copiar una plantilla. El panel
 gestiona módulos dinámicos; no toda sección estática tiene edición administrativa.
 
-- **Institución y autoridades:** estructura preparada en `pages/municipalidad.php`
-  y `pages/alcalde.php`; contenido oficial por completar/confirmar. Las tarjetas
-  reservadas no acreditan la composición definitiva de la Corporación.
-- **Departamentos y Unidades:** dentro de `pages/alcalde.php#departamentos-unidades`;
-  no página independiente ni directorio supuesto.
+- **Institución y autoridades:** en `pages/alcalde.php`, actualización del
+  **9 de noviembre de 2026** con nombres y fotografías proporcionados por la
+  usuaria, sin verificación independiente. Una sola cuadrícula de perfiles
+  circulares en `pages/alcalde.php#corporation-title` presenta, en este orden,
+  Samuel Romero Cubas (Alcalde, `samuel-romero.webp`), Lesly Ester Reyes (Vicealcaldesa,
+  `ester-reyes.webp`) y los ocho regidores. Se retiraron las composiciones
+  separadas de Alcaldía y Vicealcaldía. Cargo y nombre aparecen centrados bajo
+  cada retrato, sin enlaces ni efectos de acción. La lista vigente es:
+  1. Primer regidor — José Delmis Suazo; `delmis-suazo.webp`.
+  2. Segundo regidor — Karla Patricia Cruz; `karla-cruz.webp`.
+  3. Tercer regidor — Yansi Elizabeth Colindres; `yansi-colindres.webp`.
+  4. Cuarto regidor — Edwin Levy Donaire; `edwin-donayre.webp`.
+  5. Quinto regidor — Bayron Hernández; `bayron-hernandez.webp`.
+  6. Sexto regidor — Wilberto Romero Cubas; `wilberto-romero.webp`.
+  7. Séptimo regidor — Cintia Valeska Machado; `cintia-machado.webp`.
+  8. Octavo regidor — Luis Alonso Caballero; `luis-caballero.webp`.
+
+  La usuaria confirmó las correspondencias de las tres fotografías anteriores;
+  se conservan sus archivos aunque cambien el nombre completo y el cargo.
+  Todas son imágenes estáticas en `assets/img/`, sin administración desde el
+  panel. Los JPEG originales, incluidos `Yansi Colindres.jpeg`,
+  `Edwin Donaire.jpeg`, `Wilberto Romero.jpeg`, `Cintia Machado.jpeg`,
+  `Samuel Romero.jpeg` y `Delmis Suazo.jpeg`, quedaron íntegros
+  en la carpeta de Imágenes indicada arriba, comprobados por tamaño y SHA-256.
+  Los diez perfiles cuentan con fotografía; los nombres y las correspondencias de
+  Samuel Romero y Delmis Suazo fueron proporcionados por la usuaria.
+  No se incorporaron biografías, períodos ni contactos. La usuaria
+  corrigió expresamente Bayron Hernández y Cintia Valeska Machado, y confirmó
+  que `Edwin Donaire.jpeg` corresponde a Edwin Levy Donaire.
+  «Autoridades» es un enlace directo, sin submenú; los destinos anteriores
+  `#mayor-title`, `#vice-mayor-title` y `#vice-mayor-name` se conservan en los
+  perfiles correspondientes. Los desplegables públicos restantes conservan los enlaces de categoría y apertura
+  por hover o teclado en escritorio; en móvil disponen de un botón «Opciones»,
+  sin chevrones, con `aria-expanded`. Escape cierra sin reabrir al devolver el
+  foco al enlace en escritorio o al botón en móvil. La barra indica página activa,
+  hover o menú abierto; el foco de teclado utiliza un contorno diferenciado.
+- **Departamentos y Unidades:** apartado cancelado definitivamente por decisión
+  de la usuaria; ya no constituye contenido pendiente. El bloque provisional,
+  sus estilos exclusivos y el acceso del menú se retiraron, sin afectar Contacto
+  ni componentes compartidos.
 - **Turismo y Cultura:** sección sencilla en Inicio con imagen y texto; no página
   ni galería turística independiente. Las fotografías recientes se detallan abajo.
 - **Proyectos:** módulo implementado según informes; textos e imágenes del panel,

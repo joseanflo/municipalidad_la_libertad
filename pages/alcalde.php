@@ -14,66 +14,44 @@
 		</div>
 	</section>
 
-	<section id="mayor-title" class="mayor-section" aria-label="Alcalde Municipal">
-		<div class="container">
-			<div class="row align-items-center g-5">
-				<div class="col-lg-6 reveal-up">
-					<div class="authority-photo authority-photo--large" role="img" aria-label="Espacio reservado para fotografía oficial del Alcalde Municipal"><i class="bi bi-image" aria-hidden="true"></i><span>Fotografía oficial próximamente</span></div>
-				</div>
-				<div class="col-lg-5 offset-lg-1 reveal-up reveal-delay-1">
-					<p class="section-label">Alcalde municipal</p>
-					<h2>Nombre pendiente de proporcionar</h2>
-					<p class="authority-copy">Información oficial pendiente de proporcionar por la Municipalidad.</p>
-				</div>
-			</div>
-		</div>
-	</section>
-
-	<section class="vice-mayor-section" aria-labelledby="vice-mayor-title">
-		<div class="container">
-			<div class="row align-items-center g-5">
-				<div class="col-lg-5 reveal-up">
-					<p class="section-label">Vicealcaldía</p>
-					<h2 id="vice-mayor-title">Nombre pendiente de proporcionar</h2>
-					<p class="authority-copy">Información oficial pendiente de proporcionar por la Municipalidad.</p>
-				</div>
-				<div class="col-lg-6 offset-lg-1 reveal-up reveal-delay-1">
-					<div class="authority-photo authority-photo--alternate" role="img" aria-label="Espacio reservado para fotografía oficial de la Vicealcaldía"><i class="bi bi-image" aria-hidden="true"></i><span>Fotografía oficial próximamente</span></div>
-				</div>
-			</div>
-		</div>
-	</section>
-
-	<section id="corporation-title" class="corporation-section" aria-label="Corporación Municipal">
+	<section id="corporation-title" class="corporation-section" aria-labelledby="authorities-list-title">
 		<div class="container">
 			<div class="section-heading reveal-up">
 				<p class="section-label">Gobierno local</p>
-				<h2>Corporación Municipal</h2>
-				<p class="section-intro">La información oficial de los integrantes de la Corporación Municipal será incorporada próximamente.</p>
+				<h2 id="authorities-list-title">Autoridades municipales</h2>
 			</div>
-			<div class="row g-4">
-				<div class="col-sm-6 col-lg-3 reveal-up reveal-delay-1"><article class="authority-card"><div class="authority-photo authority-photo--card" role="img" aria-label="Espacio reservado para fotografía oficial"><i class="bi bi-image" aria-hidden="true"></i><span>Fotografía oficial próximamente</span></div><p class="card-kicker">Miembro de la corporación</p><h3>Nombre pendiente</h3><p class="authority-role">Cargo pendiente</p></article></div>
-				<div class="col-sm-6 col-lg-3 reveal-up reveal-delay-2"><article class="authority-card"><div class="authority-photo authority-photo--card" role="img" aria-label="Espacio reservado para fotografía oficial"><i class="bi bi-image" aria-hidden="true"></i><span>Fotografía oficial próximamente</span></div><p class="card-kicker">Miembro de la corporación</p><h3>Nombre pendiente</h3><p class="authority-role">Cargo pendiente</p></article></div>
-				<div class="col-sm-6 col-lg-3 reveal-up reveal-delay-3"><article class="authority-card"><div class="authority-photo authority-photo--card" role="img" aria-label="Espacio reservado para fotografía oficial"><i class="bi bi-image" aria-hidden="true"></i><span>Fotografía oficial próximamente</span></div><p class="card-kicker">Miembro de la corporación</p><h3>Nombre pendiente</h3><p class="authority-role">Cargo pendiente</p></article></div>
-				<div class="col-sm-6 col-lg-3 reveal-up reveal-delay-4"><article class="authority-card"><div class="authority-photo authority-photo--card" role="img" aria-label="Espacio reservado para fotografía oficial"><i class="bi bi-image" aria-hidden="true"></i><span>Fotografía oficial próximamente</span></div><p class="card-kicker">Miembro de la corporación</p><h3>Nombre pendiente</h3><p class="authority-role">Cargo pendiente</p></article></div>
-			</div>
+			<?php
+			$authorityMembers = [
+				['name' => 'Samuel Romero Cubas', 'role' => 'Alcalde', 'image' => 'samuel-romero.webp', 'width' => 700, 'height' => 700, 'frame' => 'samuel', 'anchor' => 'mayor-title'],
+				['name' => 'Lesly Ester Reyes', 'role' => 'Vicealcaldesa', 'image' => 'ester-reyes.webp', 'width' => 700, 'height' => 841, 'frame' => 'ester', 'anchor' => 'vice-mayor-title', 'nameAnchor' => 'vice-mayor-name'],
+				['name' => 'José Delmis Suazo', 'role' => 'Primer regidor', 'image' => 'delmis-suazo.webp', 'width' => 700, 'height' => 622, 'frame' => 'delmis'],
+				['name' => 'Karla Patricia Cruz', 'role' => 'Segundo regidor', 'image' => 'karla-cruz.webp', 'width' => 600, 'height' => 800, 'frame' => 'karla'],
+				['name' => 'Yansi Elizabeth Colindres', 'role' => 'Tercer regidor', 'image' => 'yansi-colindres.webp', 'width' => 900, 'height' => 1200, 'frame' => 'yansi'],
+				['name' => 'Edwin Levy Donaire', 'role' => 'Cuarto regidor', 'image' => 'edwin-donayre.webp', 'width' => 552, 'height' => 579, 'frame' => 'edwin'],
+				['name' => 'Bayron Hernández', 'role' => 'Quinto regidor', 'image' => 'bayron-hernandez.webp', 'width' => 600, 'height' => 775, 'frame' => 'bayron'],
+				['name' => 'Wilberto Romero Cubas', 'role' => 'Sexto regidor', 'image' => 'wilberto-romero.webp', 'width' => 600, 'height' => 573, 'frame' => 'wilberto'],
+				['name' => 'Cintia Valeska Machado', 'role' => 'Séptimo regidor', 'image' => 'cintia-machado.webp', 'width' => 600, 'height' => 883, 'frame' => 'cintia'],
+				['name' => 'Luis Alonso Caballero', 'role' => 'Octavo regidor', 'image' => 'luis-caballero.webp', 'width' => 600, 'height' => 628, 'frame' => 'luis'],
+			];
+			?>
+			<ul class="corporation-profiles" role="list">
+				<?php foreach ($authorityMembers as $member): ?>
+				<li<?php if (isset($member['anchor'])): ?> id="<?= htmlspecialchars($member['anchor'], ENT_QUOTES, 'UTF-8') ?>"<?php endif; ?> class="corporation-profile reveal-up">
+					<article>
+						<?php if (isset($member['image'])): ?>
+						<div class="corporation-portrait corporation-portrait--<?= htmlspecialchars($member['frame'], ENT_QUOTES, 'UTF-8') ?>"><img src="../assets/img/<?= htmlspecialchars($member['image'], ENT_QUOTES, 'UTF-8') ?>" width="<?= (int) $member['width'] ?>" height="<?= (int) $member['height'] ?>" loading="lazy" alt="<?= htmlspecialchars($member['name'], ENT_QUOTES, 'UTF-8') ?>"></div>
+						<?php else: ?>
+						<div class="corporation-portrait corporation-portrait--pending"><i class="bi bi-person" aria-hidden="true"></i><span>Fotografía pendiente</span></div>
+						<?php endif; ?>
+						<p class="corporation-role"><?= htmlspecialchars($member['role'], ENT_QUOTES, 'UTF-8') ?></p>
+						<h3<?php if (isset($member['nameAnchor'])): ?> id="<?= htmlspecialchars($member['nameAnchor'], ENT_QUOTES, 'UTF-8') ?>"<?php endif; ?>><?= htmlspecialchars($member['name'], ENT_QUOTES, 'UTF-8') ?></h3>
+					</article>
+				</li>
+				<?php endforeach; ?>
+			</ul>
 		</div>
 	</section>
 
-	<section id="departamentos-unidades" class="departments-section compact-closing-section" aria-labelledby="departments-title">
-		<div class="container">
-			<div class="row align-items-center g-4">
-				<div class="col-lg-8 reveal-up">
-					<p class="section-label">Administración municipal</p>
-					<h2 id="departments-title">Departamentos y Unidades</h2>
-					<p>El directorio se incorporará cuando la Municipalidad proporcione la información oficial de sus dependencias.</p>
-				</div>
-				<div class="col-lg-4 reveal-up reveal-delay-1">
-					<a class="btn btn-primary-custom" href="contacto.php">Consultar a la Municipalidad <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-				</div>
-			</div>
-		</div>
-	</section>
 </main>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
