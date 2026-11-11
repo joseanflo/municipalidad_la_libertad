@@ -32,7 +32,7 @@ require_once __DIR__ . '/includes/header.php';
 
 	<section class="welcome-section" id="bienvenida" aria-labelledby="welcome-title">
 		<div class="container">
-			<div class="row align-items-center g-5">
+			<div class="row align-items-center g-4 g-lg-5">
 				<div class="col-lg-5 reveal-up">
 					<p class="section-label">La Libertad, Comayagua</p>
 					<h2 id="welcome-title">Bienvenidos a<br><span>La Libertad</span></h2>
@@ -40,7 +40,11 @@ require_once __DIR__ . '/includes/header.php';
 				<div class="col-lg-6 offset-lg-1 reveal-up reveal-delay-1">
 					<div class="welcome-copy">
 						<span class="accent-line" aria-hidden="true"></span>
-						<p>Contenido institucional pendiente de proporcionar por la Municipalidad.</p>
+						<div class="welcome-copy-text">
+							<p class="section-label">Tu municipio, más cerca</p>
+							<p class="welcome-lead">Conoce nuestro municipio, su historia y sus autoridades.</p>
+							<p class="welcome-description">Encuentra información sobre trámites, servicios, proyectos y actualidad municipal en un solo lugar.</p>
+						</div>
 					</div>
 				</div>
 			</div>

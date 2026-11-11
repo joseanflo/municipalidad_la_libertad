@@ -201,12 +201,17 @@ html:not(.navigation-enhanced) .nav-item.dropdown > .dropdown-menu {
 .hero-scroll { position: absolute; right: 2rem; bottom: 2rem; display: flex; align-items: center; gap: .75rem; color: rgba(255, 255, 255, .64); font-family: Arial, sans-serif; font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; transform: rotate(90deg) translateX(100%); transform-origin: right bottom; }
 .hero-scroll span { display: block; width: 45px; height: 1px; background: var(--color-gold-400); }
 
-.welcome-section { padding: 8rem 0; background: var(--color-cream-light); }
+.welcome-section { padding: 6rem 0; background: var(--color-cream-light); }
 .section-label { color: var(--color-green-700); }
 .welcome-section h2 { margin: 1.2rem 0 0; color: var(--color-green-950); font-size: clamp(2.6rem, 5vw, 4.4rem); font-weight: 400; line-height: 1.05; }
 .welcome-section h2 span { color: var(--color-green-700); }
-.welcome-copy { display: flex; gap: 1.5rem; align-items: flex-start; max-width: 30rem; color: var(--color-muted); font-size: 1.2rem; line-height: 1.7; }
-.welcome-copy p { margin: 0; }
+.welcome-section .welcome-copy { display: flex; gap: clamp(1rem, 2vw, 1.5rem); align-items: stretch; max-width: 32rem; color: var(--color-muted); text-align: left; }
+.welcome-section .welcome-copy-text { min-width: 0; }
+.welcome-section .welcome-copy p { margin: 0; }
+.welcome-section .welcome-copy .section-label { margin-bottom: .9rem; }
+.welcome-section .welcome-lead { color: var(--color-green-950); font-size: clamp(1.3rem, 1.8vw, 1.55rem); font-weight: 400; line-height: 1.45; }
+.welcome-section .welcome-copy .welcome-description { margin-top: 1rem; font-size: 1.1rem; line-height: 1.7; }
+.welcome-section .welcome-copy .accent-line { height: auto; }
 .accent-line { flex: 0 0 auto; width: 3px; height: 5rem; background: var(--color-gold-400); }
 
 .quick-access-section { padding: 1rem 0 8rem; background: var(--color-cream-light); }
@@ -667,6 +672,23 @@ html:not(.navigation-enhanced) .nav-item.dropdown > .dropdown-menu {
 	.nav-dropdown-toggle { display: block; min-height: 2.75rem; }
 	.nav-item.dropdown > .dropdown-menu.show { display: block; }
 	.nav-item.dropdown .dropdown-menu { position: static !important; top: auto !important; right: auto !important; bottom: auto !important; left: auto !important; grid-column: 1 / -1; width: 100%; min-width: 0; margin: 0 0 .35rem; padding: .25rem 0 .35rem 1rem; background: transparent; border: 0; box-shadow: none; transform: none !important; }
+	/* Only real mouse interaction adds this class; touch/keyboard stay inline. */
+	.navigation-enhanced .nav-item.dropdown.narrow-pointer-menu > .dropdown-menu {
+		position: absolute !important;
+		top: var(--pointer-menu-top, 0px) !important;
+		left: 40% !important;
+		right: auto !important;
+		width: 60%;
+		max-width: 22rem;
+		max-height: calc(100vh - 1rem);
+		max-height: var(--pointer-menu-max-height, calc(100dvh - 1rem));
+		overflow-y: auto;
+		margin: 0;
+		padding: .45rem;
+		background: var(--color-green-950);
+		border: 1px solid rgba(228, 196, 119, .28);
+		box-shadow: 0 12px 28px rgba(0, 0, 0, .18);
+	}
 	.dropdown-item { padding: .55rem .75rem; color: rgba(255, 255, 255, .7); font-size: .8rem; }
 	.dropdown-item:hover, .dropdown-item:focus { color: var(--color-white); background: rgba(228, 196, 119, .12); }
 	.hero-section { min-height: 620px; }
@@ -700,7 +722,7 @@ html:not(.navigation-enhanced) .nav-item.dropdown > .dropdown-menu {
 	.transparency-intro-section .row { margin-right: 0; margin-left: 0; }
 	.contact-intro-section .row { margin-right: 0; margin-left: 0; }
 	.contact-main-section .row, .contact-location-section .row { margin-right: 0; margin-left: 0; }
-	.welcome-copy { font-size: 1.05rem; }
+	.welcome-section .welcome-copy .welcome-description { font-size: 1.05rem; }
 	.institution-section, .history-section, .values-section, .identity-section, .culture-section, .home-news-section, .news-list-section, .transparency-intro-section, .transparency-portal-section, .transparency-categories-section, .contact-intro-section, .contact-main-section, .contact-location-section { padding: 5rem 0; }
 	.transparency-portal { padding: 3rem; }
 	.services-intro-section, .service-access-section, .procedure-section { padding: 5rem 0; }

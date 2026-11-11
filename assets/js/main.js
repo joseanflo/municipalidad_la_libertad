@@ -34,7 +34,8 @@ document.addEventListener('DOMContentLoaded', () => {
 				link: dropdown.querySelector('.nav-link'),
 				returningFocus: false,
 				instance: bootstrap.Dropdown.getOrCreateInstance(toggle),
-				closeTimer: null
+				closeTimer: null,
+				pointerOverlay: false
 			};
 		})
 		.filter(Boolean);
@@ -67,43 +68,121 @@ document.addEventListener('DOMContentLoaded', () => {
 		state.closeTimer = window.setTimeout(() => state.instance.hide(), dropdownCloseDelay);
 	};
 
-	if (window.matchMedia('(min-width: 992px)').matches) {
-		// Bootstrap delegates Escape in document capture: handle our desktop link first.
-		window.addEventListener('keydown', (event) => {
-			if (event.key !== 'Escape') return;
-			const state = dropdownStates.find(({ dropdown }) => dropdown.contains(event.target));
-			if (!state) return;
-			event.preventDefault();
-			event.stopPropagation();
-			cancelClose(state);
+	const wideNavigation = window.matchMedia('(min-width: 992px)');
+	const hoverPointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
+	const navigationPanel = document.querySelector('#menu-principal');
+	const closeAllDropdowns = () => closeOthers(null);
+	const clearPointerOverlay = (state) => {
+		cancelClose(state);
+		state.pointerOverlay = false;
+		state.dropdown.classList.remove('narrow-pointer-menu');
+		state.dropdown.style.removeProperty('--pointer-menu-top');
+		state.dropdown.style.removeProperty('--pointer-menu-max-height');
+	};
+	const placePointerOverlay = (state) => {
+		if (!state.pointerOverlay || wideNavigation.matches) return;
+		const menu = state.dropdown.querySelector('.dropdown-menu');
+		if (!menu.classList.contains('show')) return;
+		// Read first; only the flyout offset is written. Never change page/panel scroll.
+		const row = state.dropdown.getBoundingClientRect();
+		const height = menu.scrollHeight + menu.offsetHeight - menu.clientHeight;
+		const viewportHeight = document.documentElement.clientHeight;
+		if (row.bottom <= 0 || row.top >= viewportHeight) {
 			state.instance.hide();
+			return;
+		}
+		const above = Math.max(0, row.top - 8);
+		const below = Math.max(0, viewportHeight - row.bottom - 8);
+		const useBelow = below >= height || below >= above;
+		const available = useBelow ? below : above;
+		const top = useBelow ? row.bottom : row.top - Math.min(height, available);
+		state.dropdown.style.setProperty('--pointer-menu-max-height', `${available}px`);
+		state.dropdown.style.setProperty('--pointer-menu-top', `${top - row.top}px`);
+	};
+	const openFromPointer = (state) => {
+		closeOthers(state);
+		if (!wideNavigation.matches) {
+			state.pointerOverlay = true;
+			state.dropdown.classList.add('narrow-pointer-menu');
+		}
+		state.instance.show();
+		placePointerOverlay(state);
+	};
+	const resetNavigationContext = () => {
+		const focused = document.activeElement;
+		const state = dropdownStates.find(({ dropdown }) => dropdown.contains(focused));
+		const returnFocus = state && (focused !== state.link && focused !== state.toggle
+			|| wideNavigation.matches && focused === state.toggle);
+		closeAllDropdowns();
+		dropdownStates.forEach(clearPointerOverlay);
+		if (returnFocus) {
 			state.returningFocus = true;
-			try { state.link.focus(); } finally { state.returningFocus = false; }
-		}, true);
-		dropdownStates.forEach((state) => {
-			state.dropdown.addEventListener('mouseenter', () => openDropdown(state));
-			state.dropdown.addEventListener('mouseleave', () => scheduleClose(state));
-			state.dropdown.addEventListener('focusin', (event) => {
-				// Bootstrap returns focus here after Escape; do not reopen the menu.
-				cancelClose(state);
-				if (!state.returningFocus && event.target !== state.toggle) openDropdown(state);
-			});
-			state.dropdown.addEventListener('focusout', (event) => {
-				if (!state.dropdown.contains(event.relatedTarget)) scheduleClose(state);
-			});
-			state.dropdown.addEventListener('keydown', (event) => {
-				if (event.target === state.link && (event.key === ' ' || event.key === 'ArrowDown')) {
-					event.preventDefault();
-					openDropdown(state);
-					state.dropdown.querySelector('.dropdown-item')?.focus();
-				}
-			});
+			try { (wideNavigation.matches ? state.link : state.toggle).focus(); }
+			finally { state.returningFocus = false; }
+		}
+	};
+	wideNavigation.addEventListener?.('change', resetNavigationContext);
+	hoverPointer.addEventListener?.('change', resetNavigationContext);
+
+	// Bind once; each event reads the current layout and actual pointer capability.
+	dropdownStates.forEach((state) => {
+		state.dropdown.addEventListener('pointerenter', (event) => {
+			if (event.pointerType === 'mouse' && hoverPointer.matches) openFromPointer(state);
 		});
-	} else {
-		dropdownStates.forEach((state) => {
-			state.toggle.addEventListener('click', () => closeOthers(state));
+		state.dropdown.addEventListener('pointerleave', (event) => {
+			if (event.pointerType === 'mouse' && hoverPointer.matches) scheduleClose(state);
 		});
-	}
+		state.dropdown.addEventListener('focusin', (event) => {
+			cancelClose(state);
+			if (wideNavigation.matches && !state.returningFocus && event.target !== state.toggle) openDropdown(state);
+		});
+		state.dropdown.addEventListener('focusout', (event) => {
+			if (wideNavigation.matches && !state.dropdown.contains(event.relatedTarget)) scheduleClose(state);
+		});
+		state.dropdown.addEventListener('hidden.bs.dropdown', () => clearPointerOverlay(state));
+		state.toggle.addEventListener('click', (event) => {
+			closeOthers(state);
+			if (!wideNavigation.matches && event.pointerType === 'mouse' && hoverPointer.matches
+				&& state.toggle.getAttribute('aria-expanded') === 'true') {
+				state.pointerOverlay = true;
+				state.dropdown.classList.add('narrow-pointer-menu');
+				placePointerOverlay(state);
+			} else {
+				clearPointerOverlay(state);
+			}
+		});
+		state.dropdown.addEventListener('keydown', (event) => {
+			if (wideNavigation.matches && event.target === state.link && (event.key === ' ' || event.key === 'ArrowDown')) {
+				event.preventDefault();
+				openDropdown(state);
+				state.dropdown.querySelector('.dropdown-item')?.focus();
+			}
+		});
+	});
+	// A keyboard or touch interaction retains the normal inline narrow presentation.
+	navigationPanel?.addEventListener('keydown', () => {
+		if (!wideNavigation.matches) dropdownStates.forEach(clearPointerOverlay);
+	}, true);
+	const repositionPointerOverlay = () => dropdownStates.forEach(placePointerOverlay);
+	window.addEventListener('resize', repositionPointerOverlay, { passive: true });
+	window.addEventListener('scroll', (event) => {
+		if (dropdownStates.some(({ dropdown }) => dropdown.querySelector('.dropdown-menu').contains(event.target))) return;
+		repositionPointerOverlay();
+	}, { passive: true, capture: true });
+	navigationPanel?.addEventListener('hidden.bs.collapse', closeAllDropdowns);
+	// Bootstrap delegates Escape in document capture; restore focus before that handler.
+	window.addEventListener('keydown', (event) => {
+		if (event.key !== 'Escape') return;
+		const state = dropdownStates.find(({ dropdown }) => dropdown.contains(event.target));
+		if (!state) return;
+		event.preventDefault();
+		event.stopPropagation();
+		cancelClose(state);
+		state.instance.hide();
+		state.returningFocus = true;
+		try { (wideNavigation.matches ? state.link : state.toggle).focus(); }
+		finally { state.returningFocus = false; }
+	}, true);
 	// Prepare reveals only after navigation has reached its final layout.
 	if (reducedMotion) {
 		revealElements.forEach((element) => element.classList.add('is-visible'));

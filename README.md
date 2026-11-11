@@ -129,10 +129,22 @@ gestiona módulos dinámicos; no toda sección estática tiene edición administ
   «Autoridades» es un enlace directo, sin submenú; los destinos anteriores
   `#mayor-title`, `#vice-mayor-title` y `#vice-mayor-name` se conservan en los
   perfiles correspondientes. Los desplegables públicos restantes conservan los enlaces de categoría y apertura
-  por hover o teclado en escritorio; en móvil disponen de un botón «Opciones»,
-  sin chevrones, con `aria-expanded`. Escape cierra sin reabrir al devolver el
-  foco al enlace en escritorio o al botón en móvil. La barra indica página activa,
-  hover o menú abierto; el foco de teclado utiliza un contorno diferenciado.
+  por teclado y por hover real de ratón, también en ventanas estrechas; táctil
+  conserva el botón «Opciones», sin chevrones y con `aria-expanded`. El ancho y
+  la capacidad de hover se consultan por separado y sus cambios restablecen los
+  submenús sin duplicar manejadores. En distribución estrecha, solo una interacción
+  de ratón con hover presenta el submenú superpuesto a la derecha de los nombres,
+  sin cambiar la altura del listado. Cierra al salir del conjunto opción/submenú;
+  no requiere salir del panel. Su posición se ajusta al área visible y permite
+  desplazamiento interno si es necesario. Táctil y teclado conservan la presentación
+  dentro del flujo y los controles «Opciones»; no se aplica el vuelo por capacidad
+  del dispositivo solamente. No se añaden demoras ni se bloquea el scroll.
+  Escape cierra sin reabrir al devolver el foco al enlace en escritorio o al botón
+  en móvil. La barra indica página activa, hover o menú abierto; el foco de teclado
+  utiliza un contorno diferenciado.
+  Validación de esta corrección: pruebas aisladas de eventos y mediciones en
+  navegador integrado; el recorrido libre de ratón en Chrome habitual y la prueba
+  en hardware táctil siguen pendientes, sin presentarlos como aprobados.
 - **Departamentos y Unidades:** apartado cancelado definitivamente por decisión
   de la usuaria; ya no constituye contenido pendiente. El bloque provisional,
   sus estilos exclusivos y el acceso del menú se retiraron, sin afectar Contacto
