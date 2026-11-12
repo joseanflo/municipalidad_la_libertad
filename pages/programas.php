@@ -142,7 +142,7 @@ require_once __DIR__ . '/../includes/header.php';
 							<article class="program-card">
 								<div class="program-placeholder<?= $imageUrl !== null ? ' program-placeholder--image' : '' ?>">
 									<?php if ($imageUrl !== null): ?>
-										<img src="<?= programas_publicos_escapar($imageUrl) ?>" alt="<?= programas_publicos_escapar($imageAlt) ?>" loading="lazy">
+										<img src="<?= programas_publicos_escapar($imageUrl) ?>"<?= archivos_imagen_atributos_publicos($imageUrl, '(min-width: 768px) 33vw, 100vw') ?> alt="<?= programas_publicos_escapar($imageAlt) ?>" loading="lazy">
 									<?php else: ?>
 										<i class="bi bi-image" aria-hidden="true"></i><span>Imagen no disponible</span>
 									<?php endif; ?>

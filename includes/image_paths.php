@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/image_variants.php';
+
 function archivos_imagen_describir_ruta(mixed $ruta): ?array
 {
     if (
@@ -67,5 +69,6 @@ function archivos_imagen_url_segura(array $archivo, string $relativePrefix): ?st
         return null;
     }
 
-    return $relativePrefix . 'uploads/' . $details['modulo'] . '/' . rawurlencode($details['nombre']);
+    $variant = archivos_variantes_presentacion($archivo, $relativePrefix);
+    return $variant['url'] ?? ($relativePrefix . 'uploads/' . $details['modulo'] . '/' . rawurlencode($details['nombre']));
 }

@@ -25,3 +25,6 @@ RewriteRule ^(?:config|database|tests|tools|includes|vendor|node_modules|backups
 <FilesMatch "(?i)(?:^(?:composer\.(?:json|lock)|package(?:-lock)?\.json|yarn\.lock|pnpm-lock\.yaml|phpunit\.xml(?:\.dist)?|web\.config)$|\.(?:md|sql|sqlite3?|db|dump|ini|env|log|bak|backup|old|orig|save|sw[op]|tmp|temp|acl|ps1|psm1|py|sh|bat|cmd|yml|yaml|toml|dist|zip|7z|rar|tar|gz)$|~$)">
     Require all denied
 </FilesMatch>
+
+# New administrative image uploads only; remove this directive to disable.
+SetEnv MUNICIPAL_IMAGE_VARIANTS 1

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/includes/image_paths.php';
+require_once __DIR__ . '/image_optimizer.php';
 
 function admin_imagen_validar_subida(mixed $file): array
 {
@@ -55,6 +56,20 @@ function admin_imagen_validar_subida(mixed $file): array
         || $imageInfo[0] * $imageInfo[1] > 40000000
     ) {
         return ['error' => 'El archivo no es una imagen JPG, PNG o WEBP válida.', 'upload' => null];
+    }
+
+    if (archivos_variantes_activas()) {
+        try {
+            admin_imagen_optimizador_comprobar();
+            admin_imagen_presupuesto((int) $imageInfo[0], (int) $imageInfo[1]);
+            if (admin_imagen_es_animada($file['tmp_name'], $detectedMime)) {
+                return ['error' => 'Las imágenes animadas no se optimizan. Selecciona una imagen estática; no se guardará una versión incompleta.', 'upload' => null];
+            }
+        } catch (ImageOptimizerUnavailable | ImageOptimizerResourceLimit $error) {
+            return ['error' => $error->getMessage(), 'upload' => null];
+        } catch (Throwable) {
+            return ['error' => 'No se pudo verificar el contenido de la imagen.', 'upload' => null];
+        }
     }
 
     $hash = @hash_file('sha256', $file['tmp_name']);
@@ -301,30 +316,56 @@ function admin_archivos_preparar_limpieza(PDO $pdo, int $fileId, ?array &$pendin
         'estado' => 'eliminado',
         'ruta_temporal' => $stagedPath,
         'ruta_original' => $stagedPath === null ? null : $path,
+        'variantes' => [],
     ];
 
     try {
+        if (archivos_variantes_activas()) {
+            $statement = $pdo->prepare('SELECT ruta, nombre_almacenado FROM archivo_variantes WHERE archivo_id = :id FOR UPDATE');
+            $statement->execute(['id' => $fileId]);
+            $variantRows = $statement->fetchAll();
+            if ($stagedPath === null && $variantRows !== []) throw new RuntimeException('Falta el original; conservar variantes para revisión.');
+            foreach ($variantRows as $variant) {
+                $variantPath = admin_archivos_imagen_ruta_segura($variant);
+                if ($variantPath === null || dirname($variantPath) !== dirname($path)) throw new RuntimeException('Variante fuera del almacenamiento esperado.');
+                $sourceCheck = $pdo->prepare('SELECT id FROM archivos WHERE ruta = :ruta OR nombre_almacenado = :nombre LIMIT 1');
+                $sourceCheck->execute(['ruta' => $variant['ruta'], 'nombre' => $variant['nombre_almacenado']]);
+                if ($sourceCheck->fetch() !== false) throw new RuntimeException('La variante apunta a un original registrado; conservar para revisión.');
+                if (!is_file($variantPath)) continue;
+                $temporary = dirname($variantPath) . DIRECTORY_SEPARATOR . '.cleanup-' . bin2hex(random_bytes(16));
+                if (file_exists($temporary) || !@rename($variantPath, $temporary)) throw new RuntimeException('No se pudo preparar la retirada de variantes.');
+                $pendingCleanup['variantes'][] = ['ruta_original' => $variantPath, 'ruta_temporal' => $temporary];
+            }
+            $statement = $pdo->prepare('DELETE FROM archivo_variantes WHERE archivo_id = :id');
+            $statement->execute(['id' => $fileId]);
+        }
         $statement = $pdo->prepare('DELETE FROM archivos WHERE id = :id');
         $statement->execute(['id' => $fileId]);
         if ($statement->rowCount() !== 1) {
             throw new RuntimeException('No se pudo retirar el registro del archivo.');
         }
     } catch (Throwable $exception) {
-        if ($stagedPath !== null && !@rename($stagedPath, $path)) {
+        if (!admin_archivos_finalizar_limpieza($pendingCleanup, true)) {
             throw new RuntimeException('No se pudo restaurar el archivo después de un error.', 0, $exception);
         }
         $pendingCleanup = null;
         throw $exception;
     }
 
-    return [
-        'estado' => 'eliminado',
-        'ruta_temporal' => $stagedPath,
-        'ruta_original' => $stagedPath === null ? null : $path,
-    ];
+    return $pendingCleanup;
 }
 
 function admin_archivos_finalizar_limpieza(array $cleanup, bool $restore = false): bool
+{
+    $succeeded = true;
+    // Attempt every item even when a physical recovery/cleanup fails.
+    foreach (array_merge([$cleanup], $cleanup['variantes'] ?? []) as $item) {
+        if (!admin_archivos_finalizar_limpieza_uno($item, $restore)) $succeeded = false;
+    }
+    return $succeeded;
+}
+
+function admin_archivos_finalizar_limpieza_uno(array $cleanup, bool $restore = false): bool
 {
     $temporaryPath = $cleanup['ruta_temporal'] ?? null;
     $originalPath = $cleanup['ruta_original'] ?? null;
@@ -467,8 +508,14 @@ function admin_archivos_recuperar_operacion(PDO $pdo, ?array $cleanup, array $st
             $relativePath = 'uploads/' . basename(dirname($safePath)) . '/' . basename($safePath);
             $statement = $pdo->prepare('SELECT id FROM archivos WHERE ruta = :ruta OR nombre_almacenado = :nombre LIMIT 1');
             $statement->execute(['ruta' => $relativePath, 'nombre' => basename($safePath)]);
+            $registered = $statement->fetch() !== false;
+            if (!$registered && archivos_variantes_activas()) {
+                $statement = $pdo->prepare('SELECT id FROM archivo_variantes WHERE ruta = :ruta OR nombre_almacenado = :nombre LIMIT 1');
+                $statement->execute(['ruta' => $relativePath, 'nombre' => basename($safePath)]);
+                $registered = $statement->fetch() !== false;
+            }
             // Conservar cualquier archivo registrado, compartido o de un commit confirmado.
-            if ($statement->fetch() !== false || !@unlink($safePath)) {
+            if ($registered || !@unlink($safePath)) {
                 $succeeded = false;
             }
         } catch (Throwable) {
@@ -481,6 +528,17 @@ function admin_archivos_recuperar_operacion(PDO $pdo, ?array $cleanup, array $st
 
 function admin_archivos_almacenar_nuevo(PDO $pdo, array $upload, int $userId, string $module, array &$storedPaths): array
 {
+    if (archivos_variantes_activas()) {
+        try {
+            admin_imagen_optimizador_comprobar();
+            if (!$pdo->inTransaction()) throw new RuntimeException('Las variantes requieren una transacción activa.');
+            // Fail before any upload is moved when activation/schema is incomplete.
+            $pdo->query('SELECT archivo_id, version, perfil FROM archivo_variantes LIMIT 0');
+        } catch (Throwable $error) {
+            error_log('[image-variants] Upload activation check failed: ' . get_class($error));
+            throw $error;
+        }
+    }
     if (!in_array($module, ['proyectos', 'programas', 'noticias'], true)) {
         throw new InvalidArgumentException('El módulo de almacenamiento no está permitido.');
     }
@@ -521,6 +579,18 @@ function admin_archivos_almacenar_nuevo(PDO $pdo, array $upload, int $userId, st
         throw new RuntimeException('No se pudo almacenar la imagen.');
     }
 
+    $variants = [];
+    if (archivos_variantes_activas()) {
+        try {
+            if (filesize($storedPath) !== $upload['size'] || hash_file('sha256', $storedPath) !== $upload['hash']) throw new ImageOptimizerFailure('La fuente recibida cambió.');
+            $variants = admin_imagen_generar_variantes($storedPath, $storedPaths);
+        }
+        catch (Throwable $error) {
+            error_log('[image-variants] Upload processing failed: ' . get_class($error));
+            throw $error;
+        }
+    }
+
     $relativePath = 'uploads/' . $module . '/' . $storedName;
     $statement = $pdo->prepare(
         'INSERT INTO archivos '
@@ -542,5 +612,27 @@ function admin_archivos_almacenar_nuevo(PDO $pdo, array $upload, int $userId, st
         },
     ]);
 
-    return ['id' => (int) $pdo->lastInsertId(), 'path' => $storedPath];
+    $fileId = (int) $pdo->lastInsertId();
+    admin_imagen_variantes_registrar($pdo, $fileId, $module, $variants);
+    return ['id' => $fileId, 'path' => $storedPath];
+}
+
+function admin_imagen_variantes_registrar(PDO $pdo, int $fileId, string $module, array $variants): void
+{
+    try {
+    if (!in_array($module, ['proyectos', 'programas', 'noticias'], true)) throw new InvalidArgumentException('Módulo de variantes no permitido.');
+    foreach ($variants as $variant) {
+        if (preg_match('/\A[a-f0-9]{32}\.webp\z/', $variant['nombre'] ?? '') !== 1) throw new RuntimeException('Nombre de variante no válido.');
+        $relative = 'uploads/' . $module . '/' . $variant['nombre'];
+        $physical = admin_archivos_imagen_ruta_segura(['ruta' => $relative, 'nombre_almacenado' => $variant['nombre']]);
+        if ($physical === null || !is_file($physical) || filesize($physical) !== $variant['tamano'] || hash_file('sha256', $physical) !== $variant['hash']) throw new RuntimeException('Variante incompleta o modificada.');
+        $info = @getimagesize($physical);
+        if (!$info || $info[0] !== $variant['ancho'] || $info[1] !== $variant['alto'] || ($info['mime'] ?? null) !== 'image/webp' || !in_array($variant['perfil'], [480,960,1600], true)) throw new RuntimeException('Metadatos de variante no válidos.');
+        $statement = $pdo->prepare('INSERT INTO archivo_variantes (archivo_id, version, perfil, ruta, nombre_almacenado, mime_type, ancho, alto, tamano_bytes, hash_archivo) VALUES (:archivo_id, 1, :perfil, :ruta, :nombre, :mime, :ancho, :alto, :tamano, :hash)');
+        $statement->execute(['archivo_id' => $fileId, 'perfil' => $variant['perfil'], 'ruta' => 'uploads/' . $module . '/' . $variant['nombre'], 'nombre' => $variant['nombre'], 'mime' => 'image/webp', 'ancho' => $variant['ancho'], 'alto' => $variant['alto'], 'tamano' => $variant['tamano'], 'hash' => $variant['hash']]);
+    }
+    } catch (Throwable $error) {
+        error_log('[image-variants] Variant registration failed: ' . get_class($error));
+        throw $error;
+    }
 }

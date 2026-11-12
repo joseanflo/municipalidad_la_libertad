@@ -218,7 +218,7 @@ require_once __DIR__ . '/../includes/header.php';
 					<?php endif; ?>
 					<?php if ($mainImage !== null): ?>
 						<figure class="news-detail-main-image">
-							<img src="<?= noticias_publicas_escapar((string) $mainImage['url']) ?>" alt="<?= noticias_publicas_escapar(trim((string) ($mainImage['texto_alternativo'] ?? '')) ?: (string) $newsDetail['titulo']) ?>">
+							<img src="<?= noticias_publicas_escapar((string) $mainImage['url']) ?>"<?= archivos_imagen_atributos_publicos((string) $mainImage['url'], '(min-width: 768px) 736px, 100vw') ?> alt="<?= noticias_publicas_escapar(trim((string) ($mainImage['texto_alternativo'] ?? '')) ?: (string) $newsDetail['titulo']) ?>">
 						</figure>
 					<?php endif; ?>
 					<article class="news-detail-copy">
@@ -230,7 +230,7 @@ require_once __DIR__ . '/../includes/header.php';
 							<h2 id="news-gallery-title">Imágenes de la noticia</h2>
 							<div class="news-gallery-grid">
 								<?php foreach ($galleryImages as $image): ?>
-									<figure class="news-gallery-item"><img src="<?= noticias_publicas_escapar((string) $image['url']) ?>" alt="<?= noticias_publicas_escapar(trim((string) ($image['texto_alternativo'] ?? '')) ?: (string) $newsDetail['titulo']) ?>" loading="lazy"></figure>
+									<figure class="news-gallery-item"><img src="<?= noticias_publicas_escapar((string) $image['url']) ?>"<?= archivos_imagen_atributos_publicos((string) $image['url'], '(min-width: 768px) 33vw, 100vw') ?> alt="<?= noticias_publicas_escapar(trim((string) ($image['texto_alternativo'] ?? '')) ?: (string) $newsDetail['titulo']) ?>" loading="lazy"></figure>
 								<?php endforeach; ?>
 							</div>
 						</section>
@@ -277,7 +277,7 @@ require_once __DIR__ . '/../includes/header.php';
 									<article class="news-card">
 										<?php if (is_array($image) && is_string($image['url'] ?? null)): ?>
 											<a class="news-card-image" href="noticias.php?slug=<?= rawurlencode((string) $item['slug']) ?>">
-												<img src="<?= noticias_publicas_escapar((string) $image['url']) ?>" alt="<?= noticias_publicas_escapar(trim((string) ($image['texto_alternativo'] ?? '')) ?: (string) $item['titulo']) ?>" loading="lazy">
+												<img src="<?= noticias_publicas_escapar((string) $image['url']) ?>"<?= archivos_imagen_atributos_publicos((string) $image['url'], '(min-width: 768px) 33vw, 100vw') ?> alt="<?= noticias_publicas_escapar(trim((string) ($image['texto_alternativo'] ?? '')) ?: (string) $item['titulo']) ?>" loading="lazy">
 											</a>
 										<?php endif; ?>
 										<div class="news-card-copy">

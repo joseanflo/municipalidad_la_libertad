@@ -49,6 +49,7 @@ No se inspeccionaron sus contenidos en esta actualización.
 - [Usuarios y autenticación](admin/usuarios/README.md).
 - [Trámites administrativos y públicos](admin/tramites/README.md).
 - [Validación y almacenamiento PDF](admin/includes/document_repository.md).
+- [Imágenes administrables, variantes GD y activación](admin/includes/image_repository.md).
 - [Informe histórico del Inicio administrativo](tests/dashboard_implementation_report.md).
 - [Informe histórico responsive y teclado administrativo](tests/admin_ui_review.md).
 
@@ -151,8 +152,34 @@ gestiona módulos dinámicos; no toda sección estática tiene edición administ
   ni componentes compartidos.
 - **Turismo y Cultura:** sección sencilla en Inicio con imagen y texto; no página
   ni galería turística independiente. Las fotografías recientes se detallan abajo.
-- **Proyectos:** módulo implementado según informes; textos e imágenes del panel,
-  destacado y siete elementos por página. Sin buscador ni detalle individual acordados.
+- **Proyectos:** destacado y siete elementos por página, con orden editorial y
+  paginación conservados. Por decisión expresa de la usuaria del 12 de noviembre
+  de 2026 se autoriza `pages/proyecto.php?id=...`: sustituye la decisión anterior
+  de no tener detalles individuales y ambos desplegables del listado.
+  Destacado y tarjetas muestran principal, resumen (o descripción como alternativa)
+  y «Ver proyecto», sin consultar fotografías adicionales en el listado.
+  El detalle presenta textos completos sin duplicarlos por diferencias de espacios,
+  ubicación y fechas disponibles, principal y galería estática de adicionales en
+  orden, con rutas seguras y sin repetir la principal. El regreso conserva página
+  y sección mediante parámetros locales validados; sin contexto vuelve al listado.
+  Proyectos ocultos, inexistentes e identificadores inválidos: 404; fallos de datos:
+  503 sin detalles técnicos. No se modifican administración, imágenes ni Programas.
+  La optimización compartida de nuevas subidas está preparada en un bloque separado:
+  migración aplicada el 12 de noviembre, subida HTTP aislada aprobada (291
+  comprobaciones) y verificación reducida bajo Apache aprobada (221). Activada
+  con autorización para nuevas subidas en Apache habitual mediante `SetEnv
+  MUNICIPAL_IMAGE_VARIANTS 1` local al proyecto; estado activo comprobado por HTTP.
+  Ver desactivación, evidencia y límites de hosting en el contrato de imágenes.
+  Las imágenes existentes no
+  se convierten y conservan su peso. No es requisito para acceder al detalle.
+  Validación de esta decisión: pruebas aisladas en
+  `tests/projects_public_detail_test.php` y `tests/projects_public_content_test.php`;
+  sustituyen las expectativas anteriores de desplegables. Incluyen 404/503,
+  contexto de regreso, deduplicación de textos e imágenes y ausencia de consultas
+  de galería en el listado. En navegador integrado se comprobaron los dos proyectos
+  existentes, acceso desde destacado/tarjeta, regreso, foco y distribución a
+  390/768/1280 px, sin escrituras municipales. Sin JavaScript: enlaces y contenido
+  son HTML normal; no se deshabilitó JavaScript en esa revisión visual.
 - **Programas:** implementado según informes; nueve por página, detalle e imágenes
   administrables en `admin/programas/`.
 - **Noticias y Facebook:** implementación reportada con feed combinado de nueve

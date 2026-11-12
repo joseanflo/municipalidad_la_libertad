@@ -5,7 +5,13 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/tramites_public_support.php';
 class PublicCatalogFixturePDO extends TramitesPublicTestPDO {
     public array $failTables=[];
+    public int $projectGalleryQueries=0;
+    public bool $failProjectGallery=false;
     private function checkQuery(string $query):void {
+        if (str_starts_with($query, 'SELECT ap.proyecto_id, a.id,')) {
+            $this->projectGalleryQueries++;
+            if ($this->failProjectGallery) throw new PDOException('SECRET_GALLERY_FAILURE');
+        }
         foreach($this->failTables as $table) if(preg_match('/\b'.preg_quote($table,'/').'\b/',$query))throw new PDOException('SECRET_FAILURE');
     }
     public function prepare(string $query,array $options=[]):PDOStatement|false {$this->checkQuery($query);return parent::prepare($query,$options);}
@@ -13,7 +19,7 @@ class PublicCatalogFixturePDO extends TramitesPublicTestPDO {
 }
 $case = json_decode($argv[1] ?? '{}', true, 16, JSON_THROW_ON_ERROR);
 $route = $case['route'] ?? '';
-$routes = ['proyectos.php','programas.php','programa.php','noticias.php','servicios.php','tramite.php'];
+$routes = ['proyectos.php','proyecto.php','programas.php','programa.php','noticias.php','servicios.php','tramite.php'];
 if (!in_array($route, $routes, true)) throw new RuntimeException('Unsupported fixture route');
 $fixture = new PublicCatalogFixturePDO();
 $fixture->exec("ALTER TABLE archivos ADD ruta TEXT; ALTER TABLE archivos ADD nombre_almacenado TEXT;
@@ -56,7 +62,8 @@ $madeFiles=[];$madeDirs=[];
 $mkdir=static function(string $p)use(&$madeDirs):void { if(!mkdir($p,0700))throw new RuntimeException('Fixture directory failed');$madeDirs[]=$p; };
 $write=static function(string $p,string $bytes)use(&$madeFiles):void { $h=fopen($p,'x+b');if(!$h)throw new RuntimeException('Fixture collision');$madeFiles[]=$p;try{if(fwrite($h,$bytes)!==strlen($bytes)||!fflush($h))throw new RuntimeException('Fixture write failed');}finally{fclose($h);} };
 $png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZ1kAAAAASUVORK5CYII=',true);
-$copies=['pages/'.$route,'includes/header.php','includes/footer.php','includes/image_paths.php','includes/facebook_post.php','includes/facebook_publications.php','includes/facebook_urls.php','includes/tramites_public.php','includes/documents_public.php','includes/document_paths.php'];
+$copies=['pages/'.$route,'includes/header.php','includes/footer.php','includes/image_paths.php','includes/image_variants.php','includes/facebook_post.php','includes/facebook_publications.php','includes/facebook_urls.php','includes/tramites_public.php','includes/documents_public.php','includes/document_paths.php'];
+if (in_array($route, ['proyectos.php', 'proyecto.php'], true)) { $copies[] = 'includes/project_content.php'; $copies[] = 'includes/project_images.php'; }
 $hashes=[];
 try {
     $mkdir($temp);foreach(['pages','includes','config','uploads']as$d)$mkdir($temp.'/'.$d);
@@ -68,6 +75,37 @@ try {
             $s=$fixture->prepare('INSERT INTO archivos_'.$module.' VALUES(?,?,?,?)');$s->execute([$id,1,$n===1?1:0,$n]);
         }
     }
+    if (isset($case['project_images'])) {
+        foreach ($case['project_images'] as $owner => $count) {
+            $owner = (int) $owner;
+            if ($owner < 1 || $owner > 28 || !is_int($count) || $count < 0 || $count > 8) throw new RuntimeException('Invalid image fixture');
+            $fixture->exec('DELETE FROM archivos_proyectos WHERE proyecto_id = ' . $owner);
+            for ($n = 1; $n <= $count; $n++) {
+                $name = sprintf('%032x', 50000 + $owner * 10 + $n) . '.png';
+                $rel = 'uploads/proyectos/' . $name;
+                $write($temp . '/' . $rel, $png);
+                $fileId = 50000 + $owner * 10 + $n;
+                $s = $fixture->prepare('INSERT INTO archivos(id,tamano_bytes,ruta,nombre_almacenado,texto_alternativo) VALUES(?,?,?,?,?)');
+                $s->execute([$fileId, strlen($png), $rel, $name, "Foto $owner/$n <segura>"]);
+                $s = $fixture->prepare('INSERT INTO archivos_proyectos VALUES(?,?,?,?)');
+                $principal = $n === 1 && !($case['unmarked_main'] ?? false) ? 1 : 0;
+                $s->execute([$fileId, $owner, $principal, $count - $n]);
+                if ($n === 2 && ($case['duplicate_extra'] ?? false)) $s->execute([$fileId, $owner, 0, $count - $n]);
+                if ($n === 2 && ($case['unsafe_extra'] ?? false)) {
+                    $fixture->exec('UPDATE archivos SET ruta = \'../config/database.php\' WHERE id = ' . $fileId);
+                }
+                if ($n === 1 && ($case['missing_main'] ?? false)) {
+                    $fixture->exec('UPDATE archivos SET ruta = \'uploads/proyectos/00000000000000000000000000000000.png\', nombre_almacenado = \'00000000000000000000000000000000.png\' WHERE id = ' . $fileId);
+                }
+            }
+        }
+    }
+    if (isset($case['project_texts'])) {
+        foreach ($case['project_texts'] as $id => $texts) {
+            $s = $fixture->prepare('UPDATE proyectos SET resumen=?, descripcion=? WHERE id=?');
+            $s->execute([$texts[0], $texts[1], (int) $id]);
+        }
+    }
     $fail=($case['fail']??false) ? 'throw new PDOException("SECRET_FAILURE");' : 'return $fixture;';
     $write($temp.'/config/database.php','<?php function obtener_conexion(): PDO { global $fixture;'.$fail.'}');
     if($route==='servicios.php'){
@@ -77,10 +115,11 @@ try {
     }
     foreach($case['fail_tables']??[]as$table){if(!in_array($table,['documentos','tramites','programas','publicaciones_facebook'],true))throw new RuntimeException('Invalid failure table');}
     $fixture->failTables=$case['fail_tables']??[];
+    $fixture->failProjectGallery=(bool)($case['fail_project_gallery']??false);
     $_GET=$case['get']??[];$_SERVER['SCRIPT_NAME']='/municipalidad_la_libertad/pages/'.$route;http_response_code(200);
     $error=null;
     ob_start();try{require $temp.'/pages/'.$route;}catch(Throwable $e){$error=['type'=>get_class($e),'message'=>$e->getMessage(),'line'=>$e->getLine()];}finally{$html=ob_get_clean();}
-    echo json_encode(['status'=>http_response_code(),'html'=>$html,'error'=>$error,'snapshot_hashes'=>$hashes],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
+    echo json_encode(['status'=>http_response_code(),'html'=>$html,'error'=>$error,'snapshot_hashes'=>$hashes,'project_gallery_queries'=>$fixture->projectGalleryQueries],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
 } finally {
     foreach(array_reverse($madeFiles)as$p)if(!unlink($p))throw new RuntimeException('Fixture file cleanup failed');
     foreach(array_reverse($madeDirs)as$p)if(!rmdir($p))throw new RuntimeException('Fixture directory cleanup failed');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/image_paths.php';
+require_once __DIR__ . '/../includes/project_content.php';
 
 function proyectos_publicos_escapar(string $value): string
 {
@@ -52,7 +53,7 @@ try {
 	$pdo = obtener_conexion();
 	$projectSelection =
 		'SELECT p.id, p.titulo, p.resumen, p.descripcion, p.ubicacion, p.fecha_inicio, p.fecha_finalizacion, '
-		. 'a.ruta AS imagen_principal_ruta, a.nombre_almacenado AS imagen_principal_nombre '
+		. 'a.id AS imagen_principal_id, a.ruta AS imagen_principal_ruta, a.nombre_almacenado AS imagen_principal_nombre '
 		. 'FROM proyectos p '
 		. 'LEFT JOIN archivos a ON a.id = ('
 		. 'SELECT ap.archivo_id FROM archivos_proyectos ap '
@@ -123,10 +124,6 @@ require_once __DIR__ . '/../includes/header.php';
 			$featuredProject['imagen_principal_ruta'] ?? null,
 			$featuredProject['imagen_principal_nombre'] ?? null
 		);
-		$featuredDescription = trim((string) ($featuredProject['resumen'] ?? ''));
-		if ($featuredDescription === '') {
-			$featuredDescription = trim((string) ($featuredProject['descripcion'] ?? ''));
-		}
 		$featuredStart = proyectos_publicos_fecha($featuredProject['fecha_inicio'] ?? null);
 		$featuredEnd = proyectos_publicos_fecha($featuredProject['fecha_finalizacion'] ?? null);
 		$featuredPeriod = $featuredStart !== null && $featuredEnd !== null
@@ -138,7 +135,7 @@ require_once __DIR__ . '/../includes/header.php';
 				<div class="col-lg-7 reveal-up">
 					<div class="project-photo project-photo--featured"<?= $featuredImage === null ? ' role="img" aria-label="Imagen no disponible para el proyecto"' : '' ?>>
 						<?php if ($featuredImage !== null): ?>
-							<img src="<?= proyectos_publicos_escapar($featuredImage) ?>" alt="<?= proyectos_publicos_escapar((string) $featuredProject['titulo']) ?>" loading="eager">
+							<img src="<?= proyectos_publicos_escapar($featuredImage) ?>"<?= archivos_imagen_atributos_publicos($featuredImage, '(min-width: 992px) 58vw, 100vw') ?> alt="<?= proyectos_publicos_escapar((string) $featuredProject['titulo']) ?>" loading="eager">
 						<?php else: ?>
 							<i class="bi bi-image" aria-hidden="true"></i><span>Imagen no disponible</span>
 						<?php endif; ?>
@@ -147,7 +144,8 @@ require_once __DIR__ . '/../includes/header.php';
 				<div class="col-lg-5 reveal-up reveal-delay-1">
 					<p class="section-label">Proyecto destacado</p>
 					<h2 id="featured-project-title"><?= proyectos_publicos_escapar((string) $featuredProject['titulo']) ?></h2>
-					<?php if ($featuredDescription !== ''): ?><p class="project-copy"><?= proyectos_publicos_escapar($featuredDescription) ?></p><?php endif; ?>
+					<?php proyectos_publicos_renderizar_contenido($featuredProject); ?>
+					<a class="project-link project-detail-link" href="proyecto.php?id=<?= (int) $featuredProject['id'] ?>&amp;pagina=<?= $projectPage ?>&amp;origen=destacado">Ver proyecto <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
 					<?php if (!empty($featuredProject['ubicacion']) || $featuredPeriod !== null): ?>
 						<dl class="project-meta">
 							<?php if (!empty($featuredProject['ubicacion'])): ?><div><dt>Ubicación</dt><dd><?= proyectos_publicos_escapar((string) $featuredProject['ubicacion']) ?></dd></div><?php endif; ?>
@@ -166,7 +164,7 @@ require_once __DIR__ . '/../includes/header.php';
 	<section id="obras-proyectos" class="project-gallery-section" aria-labelledby="project-gallery-title">
 		<div class="container">
 			<div class="section-heading reveal-up"><p class="section-label">Obras y proyectos</p><h2 id="project-gallery-title">Conozca nuestros proyectos</h2></div>
-			<div class="row g-4">
+			<div class="row g-4 align-items-start">
 				<?php if ($projectsUnavailable): ?>
 					<div class="col-12"><p class="projects-empty-note" role="status">En este momento no es posible cargar los proyectos. Intenta nuevamente más tarde.</p></div>
 				<?php elseif ($otherProjects === []): ?>
@@ -178,23 +176,20 @@ require_once __DIR__ . '/../includes/header.php';
 						$project['imagen_principal_ruta'] ?? null,
 						$project['imagen_principal_nombre'] ?? null
 					);
-					$projectDescription = trim((string) ($project['resumen'] ?? ''));
-					if ($projectDescription === '') {
-						$projectDescription = trim((string) ($project['descripcion'] ?? ''));
-					}
 					?>
 					<div class="col-md-4 reveal-up reveal-delay-<?= ($projectIndex % 3) + 1 ?>">
 						<article class="project-card">
 							<div class="project-photo project-photo--card"<?= $projectImage === null ? ' role="img" aria-label="Imagen no disponible para el proyecto"' : '' ?>>
 								<?php if ($projectImage !== null): ?>
-									<img src="<?= proyectos_publicos_escapar($projectImage) ?>" alt="<?= proyectos_publicos_escapar((string) $project['titulo']) ?>" loading="lazy">
+									<img src="<?= proyectos_publicos_escapar($projectImage) ?>"<?= archivos_imagen_atributos_publicos($projectImage, '(min-width: 768px) 33vw, 100vw') ?> alt="<?= proyectos_publicos_escapar((string) $project['titulo']) ?>" loading="lazy">
 								<?php else: ?>
 									<i class="bi bi-image" aria-hidden="true"></i><span>Imagen no disponible</span>
 								<?php endif; ?>
 							</div>
 							<p class="card-kicker">Proyecto</p>
 							<h3><?= proyectos_publicos_escapar((string) $project['titulo']) ?></h3>
-							<?php if ($projectDescription !== ''): ?><p><?= proyectos_publicos_escapar($projectDescription) ?></p><?php endif; ?>
+							<?php proyectos_publicos_renderizar_contenido($project); ?>
+							<a class="project-link project-detail-link" href="proyecto.php?id=<?= (int) $project['id'] ?>&amp;pagina=<?= $projectPage ?>&amp;origen=catalogo">Ver proyecto <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
 						</article>
 					</div>
 				<?php endforeach; ?>

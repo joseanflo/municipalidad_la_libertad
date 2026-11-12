@@ -123,7 +123,7 @@ require_once __DIR__ . '/../includes/header.php';
 					<?php if ($mainImage !== null): ?>
 						<div class="col-lg-6">
 							<div class="program-placeholder program-placeholder--image program-detail-photo">
-								<img src="<?= programa_publico_escapar($mainImage) ?>" alt="<?= programa_publico_escapar($mainAlt) ?>">
+								<img src="<?= programa_publico_escapar($mainImage) ?>"<?= archivos_imagen_atributos_publicos($mainImage, '(min-width: 992px) 50vw, 100vw') ?> alt="<?= programa_publico_escapar($mainAlt) ?>">
 							</div>
 						</div>
 					<?php endif; ?>
@@ -153,7 +153,7 @@ require_once __DIR__ . '/../includes/header.php';
 								?>
 								<div class="col-sm-6 col-lg-4">
 									<div class="program-placeholder program-placeholder--image">
-										<img src="<?= programa_publico_escapar((string) $image['url']) ?>" alt="<?= programa_publico_escapar($imageAlt) ?>" loading="lazy">
+										<img src="<?= programa_publico_escapar((string) $image['url']) ?>"<?= archivos_imagen_atributos_publicos((string) $image['url'], '(min-width: 992px) 33vw, (min-width: 576px) 50vw, 100vw') ?> alt="<?= programa_publico_escapar($imageAlt) ?>" loading="lazy">
 									</div>
 								</div>
 							<?php endforeach; ?>
