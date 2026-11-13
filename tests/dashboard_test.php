@@ -28,7 +28,7 @@ foreach (['proyectos','programas','noticias','documentos','tramites','publicacio
     $pdo->exec("INSERT INTO $table VALUES (1,1,'borrador'),(2,0,'publicado'),(3,1,'estado_real')");
 }
 $pdo->exec('CREATE TABLE publicaciones_facebook_secciones (publicacion_facebook_id INTEGER, seccion TEXT)');
-$pdo->exec("INSERT INTO publicaciones_facebook_secciones VALUES (1,'omm'),(1,'inicio'),(2,'noticias'),(3,'omm')");
+$pdo->exec("INSERT INTO publicaciones_facebook_secciones VALUES (1,'omm'),(1,'inicio'),(1,'omm'),(2,'noticias'),(3,'omm')");
 $pdo->exec('CREATE TABLE mensajes_contacto (estado TEXT)');
 $pdo->exec("INSERT INTO mensajes_contacto VALUES ('nuevo'),('nuevo'),('en_seguimiento'),('atendido')");
 $pdo->exec('CREATE TABLE usuarios (estado TEXT)');
@@ -39,7 +39,20 @@ $statistics = admin_dashboard_estadisticas($pdo, $admin);
 dashboard_check(count($pdo->reads) === 9, 'una consulta agregada por bloque');
 dashboard_check($statistics['contacto'] === ['Total'=>4,'Nuevos'=>2,'En seguimiento'=>1,'Atendidos'=>1], 'Contacto cuenta cada estado real');
 dashboard_check($statistics['usuarios'] === ['Total'=>3,'Activos'=>2,'Inactivos'=>1], 'Usuarios cuenta activos e inactivos');
-dashboard_check($statistics['proyectos']['Visibles'] === 2 && $statistics['proyectos']['Ocultos'] === 1 && $statistics['proyectos']['Estado: estado real'] === 1, 'visibilidad independiente del estado y estados sin inventar');
+foreach ([$admin, $editor] as $actor) {
+    $pdo->reads = [];
+    $actual = admin_dashboard_estadisticas($pdo, $actor);
+    dashboard_check($actual['contacto'] === ['Total'=>4,'Nuevos'=>2,'En seguimiento'=>1,'Atendidos'=>1], 'estados de Contacto conservados '.$actor['rol']);
+    dashboard_check(($actual['usuarios'] ?? null) === ($actor['rol'] === 'Administrador' ? ['Total'=>3,'Activos'=>2,'Inactivos'=>1] : null), 'estados de Usuarios según rol '.$actor['rol']);
+    foreach (['proyectos','programas','noticias','documentos','tramites','facebook','omm'] as $key) {
+        dashboard_check($actual[$key] === ['Total'=>$key === 'omm' ? 2 : 3, 'Visibles'=>2, 'Ocultos'=>$key === 'omm' ? 0 : 1], 'solo total y visibilidad '.$key.' '.$actor['rol']);
+    }
+    foreach ($pdo->reads as $sql) {
+        if (!str_contains($sql, 'FROM mensajes_contacto') && !str_contains($sql, 'FROM usuarios')) {
+            dashboard_check(!preg_match('/\bestado\b/i', $sql), 'consulta de contenido sin estado '.$actor['rol']);
+        }
+    }
+}
 dashboard_check($statistics['omm']['Total'] === 2 && $statistics['facebook']['Total'] === 3, 'OMM es un subconjunto sin duplicar por ubicaciones');
 $pdo->reads = [];
 $editorStatistics = admin_dashboard_estadisticas($pdo, $editor);
@@ -52,6 +65,27 @@ dashboard_check($failed['noticias'] === null && $failed['contacto']['Total'] ===
 $pdo->exec('DELETE FROM mensajes_contacto');
 dashboard_check(admin_dashboard_estadisticas($pdo, $admin)['contacto'] === ['Total'=>0,'Nuevos'=>0,'En seguimiento'=>0,'Atendidos'=>0], 'tabla vacía muestra ceros válidos');
 
+// Only the in-memory fixture changes: exercise empty aggregates and failures for both roles.
+$pdo->exec('DELETE FROM programas');
+foreach ([$admin, $editor] as $actor) {
+    $pdo->failTable = null;
+    $actual = admin_dashboard_estadisticas($pdo, $actor);
+    dashboard_check($actual['programas'] === ['Total'=>0,'Visibles'=>0,'Ocultos'=>0], 'contenido vacío conserva ceros '.$actor['rol']);
+    dashboard_check($actual['contacto'] === ['Total'=>0,'Nuevos'=>0,'En seguimiento'=>0,'Atendidos'=>0], 'Contacto vacío conserva estados '.$actor['rol']);
+    $pdo->failTable = 'programas';
+    $actual = admin_dashboard_estadisticas($pdo, $actor);
+    dashboard_check($actual['programas'] === null && $actual['facebook']['Total'] === 3, 'indisponibilidad aislada no se convierte en cero '.$actor['rol']);
+    $modules = admin_dashboard_modulos($actor);
+    $statistics = $actual;
+    ob_start(); require dirname(__DIR__).'/admin/includes/dashboard_summary.php'; $failureHtml = ob_get_clean();
+    dashboard_check(substr_count($failureHtml, 'No disponible') === 1 && !str_contains($failureHtml, 'private SQL'), 'error visible sin detalles técnicos '.$actor['rol']);
+    $pdo->failTable = null;
+    $statistics = admin_dashboard_estadisticas($pdo, $actor);
+    ob_start(); require dirname(__DIR__).'/admin/includes/dashboard_summary.php'; $emptyHtml = ob_get_clean();
+    dashboard_check(!str_contains($emptyHtml, 'No disponible') && str_contains($emptyHtml, '<dd>0</dd>'), 'ceros válidos presentados sin error '.$actor['rol']);
+}
+$pdo->failTable = null;
+
 foreach (['admin'=>$admin,'editor'=>$editor] as $role=>$user) {
     $modules = admin_dashboard_modulos($user);
     $statistics = $role === 'admin' ? $failed : $editorStatistics;
@@ -60,6 +94,8 @@ foreach (['admin'=>$admin,'editor'=>$editor] as $role=>$user) {
     $html = ob_get_clean();
     dashboard_check(str_contains($html, 'usuarios/index.php') === ($role === 'admin'), 'enlace Usuarios según rol '.$role);
     dashboard_check(!str_contains($html, 'private SQL') && !str_contains($html, 'data-message-new-count'), 'estadísticas independientes de campanita '.$role);
+    dashboard_check(!str_contains($html, 'Estado:') && !str_contains($html, 'borrador'), 'sin etiquetas técnicas de contenido '.$role);
+    dashboard_check(substr_count($html, 'Publicaciones de Facebook asignadas a OMM') === 1, 'aclaración OMM única '.$role);
     preg_match_all('/href="([^"]+)"/', $html, $matches);
     foreach ($matches[1] as $url) dashboard_check(is_file(dirname(__DIR__).'/admin/'.$url), 'destino existente '.$url);
     if ($role === 'admin') dashboard_check(str_contains($html, 'No disponible'), 'error visible en plantilla');

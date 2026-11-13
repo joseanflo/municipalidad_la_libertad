@@ -9,10 +9,11 @@ function admin_dashboard_modulos(array $user): array
     if (!admin_notificaciones_permitidas($user)) return [];
     $modules = [];
     foreach (['proyectos'=>'Proyectos', 'programas'=>'Programas', 'noticias'=>'Noticias', 'documentos'=>'Documentos'] as $key=>$label) {
-        $modules[$key] = ['grupo'=>'Contenido institucional', 'titulo'=>$label, 'url'=>$key.'/index.php', 'tabla'=>$key, 'visible'=>true, 'estado'=>$key !== 'documentos'];
+        $modules[$key] = ['grupo'=>'Contenido institucional', 'titulo'=>$label, 'url'=>$key.'/index.php', 'tabla'=>$key, 'visible'=>true, 'estado'=>false];
     }
-    $modules['facebook'] = ['grupo'=>'Facebook y OMM', 'titulo'=>'Publicaciones de Facebook', 'url'=>'publicaciones_facebook/index.php', 'tabla'=>'publicaciones_facebook', 'visible'=>true, 'estado'=>true];
-    $modules['omm'] = ['grupo'=>'Facebook y OMM', 'titulo'=>'Publicaciones en OMM', 'url'=>'publicaciones_facebook/index.php', 'tabla'=>'publicaciones_facebook', 'visible'=>true, 'estado'=>true,
+    $modules['facebook'] = ['grupo'=>'Facebook y OMM', 'titulo'=>'Publicaciones de Facebook', 'url'=>'publicaciones_facebook/index.php', 'tabla'=>'publicaciones_facebook', 'visible'=>true, 'estado'=>false];
+    $modules['omm'] = ['grupo'=>'Facebook y OMM', 'titulo'=>'Publicaciones en OMM', 'url'=>'publicaciones_facebook/index.php', 'tabla'=>'publicaciones_facebook', 'visible'=>true, 'estado'=>false,
+        'descripcion'=>'Publicaciones de Facebook asignadas a OMM',
         'where'=>" WHERE EXISTS (SELECT 1 FROM publicaciones_facebook_secciones s WHERE s.publicacion_facebook_id = publicaciones_facebook.id AND s.seccion = 'omm')"];
     $modules['tramites'] = ['grupo'=>'Atención ciudadana', 'titulo'=>'Trámites municipales', 'url'=>'tramites/index.php', 'tabla'=>'tramites', 'visible'=>true, 'estado'=>false];
     $modules['contacto'] = ['grupo'=>'Atención ciudadana', 'titulo'=>'Contacto', 'url'=>'mensajes/index.php', 'tabla'=>'mensajes_contacto', 'visible'=>false, 'estado'=>true];

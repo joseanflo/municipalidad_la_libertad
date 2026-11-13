@@ -5,6 +5,7 @@
         <?php foreach ($modules as $key=>$module): if ($module['grupo'] !== $group) continue; ?>
         <section class="dashboard-group" aria-labelledby="dashboard-<?= admin_escapar($key) ?>-title">
             <h3 id="dashboard-<?= admin_escapar($key) ?>-title"><a href="<?= admin_escapar($module['url']) ?>"><?= admin_escapar($module['titulo']) ?></a></h3>
+            <?php if (isset($module['descripcion'])): ?><p class="project-form-note"><?= admin_escapar($module['descripcion']) ?></p><?php endif; ?>
             <?php if (($statistics[$key] ?? null) === null): ?>
                 <p class="admin-alert admin-alert-error" role="status">No disponible</p>
             <?php else: ?>

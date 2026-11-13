@@ -53,6 +53,19 @@ No se inspeccionaron sus contenidos en esta actualización.
 - [Informe histórico del Inicio administrativo](tests/dashboard_implementation_report.md).
 - [Informe histórico responsive y teclado administrativo](tests/admin_ui_review.md).
 
+Actualización del dashboard del **13 de noviembre de 2026**: Proyectos, Programas,
+Noticias manuales, Facebook y OMM presentan únicamente Total, Visibles y Ocultos.
+Se retiró el desglose por estado almacenado porque no corresponde a acciones
+gestionables actuales; no se modificaron datos, valores predeterminados ni reglas
+de publicación. OMM aclara «Publicaciones de Facebook asignadas a OMM» y sigue
+siendo un subconjunto, sin un total general que lo sume nuevamente. Documentos y
+Trámites conservan sus métricas de visibilidad; Contacto y Usuarios mantienen sus
+estados vigentes, con Usuarios exclusivo de Administrador. Se conserva cero válido
+frente a «No disponible» ante fallo. El informe histórico enlazado no se reescribe;
+sus desgloses anteriores describen aquella implementación. La prueba aislada
+`tests/dashboard_test.php` verifica agregados, consultas y presentación por rol;
+no equivale a un recorrido autenticado ni a revisión visual responsive.
+
 Los estados de Git descritos en informes de implementación pertenecen a su fecha.
 El contrato PDF conserva lenguaje de su etapa inicial sobre un controlador
 «futuro»: `admin/documentos/` ya existe y fue reportado como implementado; esa

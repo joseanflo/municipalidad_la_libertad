@@ -216,7 +216,12 @@ protección HTTP y respaldo/restauración. La prueba local no certifica ese ento
   ruta virtual de aquella primera corrida dejó de ser accesible al terminar el
   proceso; no se intentó una limpieza indiscriminada fuera del proyecto.
 
-La optimización está preparada y probada parcialmente, **no activa ni terminada**.
-Faltan GD efectivo de Apache tras recarga, respaldo/migración autorizados, activación
-controlada y prueba HTTP aislada. No hay conversión masiva ni migración de imágenes
-existentes implementada o autorizada.
+La optimización está **activa localmente para nuevas subidas de Proyectos,
+Programas y Noticias manuales**, con respaldo restaurable, migración aplicada,
+requisitos de GD/EXIF y pruebas HTTP aisladas también bajo Apache documentados
+arriba. Las imágenes existentes no se convirtieron y su tratamiento sigue aplazado;
+Facebook/OMM queda fuera del procesamiento. Permanecen pendientes las comprobaciones
+específicas del futuro hosting: PHP efectivo, extensiones, recursos, permisos,
+protección HTTP y respaldo/restauración. La validación local no certifica ese
+entorno. No hay conversión masiva ni migración de imágenes existentes implementada
+o autorizada.
