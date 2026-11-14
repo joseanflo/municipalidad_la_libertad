@@ -156,6 +156,15 @@ gestiona módulos dinámicos; no toda sección estática tiene edición administ
   Escape cierra sin reabrir al devolver el foco al enlace en escritorio o al botón
   en móvil. La barra indica página activa, hover o menú abierto; el foco de teclado
   utiliza un contorno diferenciado.
+
+  Ajuste puntual del **14 de noviembre de 2026**: en anchos inferiores a 992 px,
+  el relleno vertical del menú pertenece a su lista interior, no a la caja que
+  anima Bootstrap. Así conserva la separación abierta y puede cerrar hasta cero,
+  sin la meseta de 35,2 px observada anteriormente. Medido en Chromium integrado
+  a 390 y 768 px, con cierre normal, submenú y aperturas repetidas; escritorio
+  a 1280 px sin relleno añadido. JavaScript, duración y movimiento reducido no
+  cambian. Las 52 pruebas aisladas de navegación aprobaron; no equivalen a una
+  prueba de hover físico ni táctil. La confirmación en el celular real queda pendiente.
   Validación de esta corrección: pruebas aisladas de eventos y mediciones en
   navegador integrado; el recorrido libre de ratón en Chrome habitual y la prueba
   en hardware táctil siguen pendientes, sin presentarlos como aprobados.

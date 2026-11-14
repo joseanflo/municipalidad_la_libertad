@@ -666,7 +666,9 @@ html:not(.navigation-enhanced) .nav-item.dropdown > .dropdown-menu {
 }
 
 @media (max-width: 991.98px) {
-	.navbar-collapse { padding: 1rem 0 1.2rem; }
+	/* Keep Bootstrap's animated box free of padding so it can close to zero. */
+	.navbar-collapse { padding: 0; }
+	.navbar-collapse > .navbar-nav { padding-block: 1rem 1.2rem; }
 	.nav-link { padding: .7rem 0 !important; font-size: .85rem; }
 	.nav-link::after { right: auto; bottom: .4rem; left: 0; width: 28px; }
 	.nav-item.dropdown { display: grid; grid-template-columns: 1fr auto; }
