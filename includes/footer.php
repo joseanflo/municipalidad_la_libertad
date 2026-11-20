@@ -20,6 +20,7 @@
 						<li><a href="<?php echo $sitePath; ?>pages/servicios.php">Servicios</a></li>
 						<li><a href="<?php echo $sitePath; ?>pages/transparencia.php">Transparencia</a></li>
 						<li><a href="<?php echo $sitePath; ?>pages/contacto.php">Contacto</a></li>
+						<li><a href="<?php echo $sitePath; ?>admin/login.php">Acceso del personal</a></li>
 					</ul>
 				</div>
 				<div class="col-6 col-lg-4">
