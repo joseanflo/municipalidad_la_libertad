@@ -199,52 +199,25 @@ $make = static function (string $data, string $name = 'documento.pdf') use ($tem
 try {
     $valid = $make(pdf());
     check(admin_documento_validar_subida($valid)['error'] === null, 'PDF válido');
-    check(admin_documento_pdf_estructura_valida(pdf()), 'XRef tradicional válido');
-    check(admin_documento_pdf_estructura_valida(pdf_xref_stream()), 'XRef stream válido');
-    check(admin_documento_pdf_estructura_valida(pdf_xref_stream(true)), 'XRef stream comprimido Flate válido');
-    check(admin_documento_pdf_estructura_valida(pdf_xref_stream(true, 12)), 'XRef Flate con predictor PNG Up válido');
-    check(admin_documento_pdf_estructura_valida(pdf_xref_stream(true, 12, "\r")), 'stream con fin de línea CR válido');
-    check(admin_documento_validar_subida($make(pdf_xref_stream(true, 12)))['error'] === null, 'subida con predictor admitida');
-    $mixed = "\0\x0a\x14\x1e\x01\x28\x0a\x0a\x02\x01\x02\x03\x03\x0a\x14\x1e\x04\x01\x02\x03";
-    $expected = "\x0a\x14\x1e\x28\x32\x3c\x29\x34\x3f\x1e\x3d\x5c\x1f\x3f\x5f";
-    foreach (range(10, 15) as $predictor) {
-        check(admin_documento_pdf_png($mixed, 3, 5, $predictor) === $expected, 'filtros PNG 0-4 por fila con Predictor ' . $predictor);
+    foreach ([pdf(), pdf_incremental(), pdf_xref_stream(), pdf_xref_stream(true, 12)] as $bytes) {
+        check(admin_documento_pdf_recepcion($bytes)['accepted'], 'recepción sin interpretar XRef ni descomprimir');
     }
-    check(admin_documento_pdf_png("\x05abc", 3, 1, 12) === null, 'filtro PNG inválido rechazado');
-    check(admin_documento_pdf_png(substr($mixed, 0, -1), 3, 5, 12) === null, 'fila PNG truncada rechazada');
-    check(admin_documento_pdf_png('', 13, 100001, 12) === null, 'límites de filas y columnas antes de asignar memoria');
-    $bomb = gzcompress(str_repeat('x', 2 * 1024 * 1024));
-    $original = pdf_xref_stream(true);
-    $start = strpos($original, "stream\n") + 7;
-    $end = strpos($original, "\nendstream", $start);
-    $bombPdf = substr($original, 0, $start) . $bomb . substr($original, $end);
-    $bombPdf = preg_replace('/\/Length \d+/', '/Length ' . strlen($bomb), $bombPdf);
-    check(!admin_documento_pdf_estructura_valida($bombPdf), 'salida Flate excesiva rechazada con límite según XRef');
-    $reason = null;
-    check(!admin_documento_pdf_estructura_valida(str_replace('/Root 1 0 R', '/Root 99 0 R', pdf()), $reason)
-        && $reason === 'pdf_structure_invalid', 'diagnóstico interno de fallo estructural');
-    check(!admin_documento_pdf_estructura_valida(str_replace('/Size 3', '/Size 3 /XRefStm 99', pdf()), $reason)
-        && $reason === 'pdf_structure_unsupported', 'diagnóstico interno de estructura no compatible');
+    // La política identifica PDF; deliberadamente no certifica estructura ni cifrado.
+    foreach ([str_replace('/Root 1 0 R', '/Root 99 0 R', pdf()),
+        str_replace('/Size 3', '/Size 3 /XRefStm 99 /Encrypt 98 0 R', pdf()),
+        "%PDF-1.7\nxref\ninvalid\nstartxref\n9\n%%EOF\n"] as $bytes) {
+        check(admin_documento_pdf_recepcion($bytes)['accepted'], 'identificación no equivale a validación estructural');
+    }
+    foreach (['', '<html>no PDF</html>', substr(pdf(), 0, -15), pdf() . 'payload',
+        preg_replace('/startxref\\s+\\d+/', "startxref\n9999999999", pdf()),
+        preg_replace('/startxref\\s+\\d+/', "startxref\n10", pdf())] as $bytes) {
+        check(!admin_documento_pdf_recepcion($bytes)['accepted'], 'recepción rechaza cabecera/cierre/offset inválido');
+    }
     check(admin_documento_validar_subida($make('texto', 'a.pdf'))['code'] === 'pdf_mime_invalid', 'diagnóstico interno MIME');
     $unreadable = $make(pdf());
     $GLOBALS['fail_read_path'] = $unreadable['tmp_name'];
     check(admin_documento_validar_subida($unreadable)['code'] === 'pdf_read_failed', 'diagnóstico interno lectura');
     unset($GLOBALS['fail_read_path']);
-    check(admin_documento_pdf_estructura_valida(pdf_incremental()), 'actualización incremental válida con Root heredado');
-    check(!admin_documento_pdf_estructura_valida(str_replace('/Root 1 0 R', '/Root 99 0 R', pdf())), 'Root inexistente rechazado');
-    check(!admin_documento_pdf_estructura_valida(str_replace('/Root 1 0 R', '/Root 99 0 R', pdf_xref_stream(true))), 'Root inexistente en XRef comprimido rechazado');
-    $incomplete = str_replace("endstream\nendobj\n", '', pdf_xref_stream());
-    check(!admin_documento_pdf_estructura_valida($incomplete), 'stream XRef sin cierres rechazado');
-    check(!admin_documento_pdf_estructura_valida(str_replace("endstream\nendobj\n", "endstream\n", pdf_xref_stream())),
-        'stream XRef sin cierre de objeto rechazado');
-    $badLength = preg_replace_callback('/\/Length (\d+)/', static fn ($m) => '/Length ' . ((int) $m[1] + 1), pdf_xref_stream());
-    check(!admin_documento_pdf_estructura_valida($badLength), 'longitud de stream incompatible rechazada');
-    $fakeRoot = str_replace('/Root 1 0 R', '/Info (texto /Root 1 0 R) /Root 99 0 R', pdf());
-    check(!admin_documento_pdf_estructura_valida($fakeRoot), 'Root dentro de cadena no se interpreta como referencia');
-    $nestedRoot = str_replace('/Root 1 0 R', '/Info << /Root 1 0 R >> /Root 99 0 R', pdf());
-    check(!admin_documento_pdf_estructura_valida($nestedRoot), 'Root anidado no suplanta al Root del trailer');
-    $fakeCatalog = str_replace('/Type /Catalog', '/Note (/Type /Catalog) /Type /Pages', pdf());
-    check(!admin_documento_pdf_estructura_valida($fakeCatalog), 'Type Catalog dentro de cadena no se acepta');
     $missingDirectory = $temporary . '/not-created';
     putenv('DOCUMENT_STORAGE_DIR=' . $missingDirectory);
     $recoveryDb = new MemoryDatabase();
@@ -256,7 +229,7 @@ try {
     // PDO sigue creyendo que está activa; SQLite ya la cerró: rollBack lanza PDOException real.
     check(!admin_documentos_recuperar_operacion($recoveryDb, []), 'excepción real de rollback detectada');
     putenv('DOCUMENT_STORAGE_DIR=' . $temporary . '/private');
-    $maximum = str_replace('%%EOF', str_repeat(' ', 25 * 1024 * 1024 - strlen(pdf())) . '%%EOF', pdf());
+    $maximum = str_replace("\nstartxref", str_repeat(' ', 25 * 1024 * 1024 - strlen(pdf())) . "\nstartxref", pdf());
     check(admin_documento_validar_subida($make($maximum))['error'] === null, 'límite exacto de 25 MiB');
     check(strlen($maximum) === 26214400, 'fixture exacto de 26.214.400 bytes');
     check(admin_documento_validar_subida($make(substr($maximum, 0, -1)))['error'] === null, 'PDF menor de 25 MiB');
@@ -274,7 +247,6 @@ try {
         [base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6WQAAAAASUVORK5CYII='), 'imagen.pdf'],
         [pdf(), 'archivo.docx'], ['contenido de texto', 'texto.pdf'],
         [substr(pdf(), 0, -15), 'truncado.pdf'], ["%PDF-1.4\nobj\nstartxref\n10\n%%EOF", 'malformado.pdf'],
-        [str_replace('0000000009 00000 n', '9999999999 00000 n', pdf()), 'xref-malformado.pdf'],
         [pdf(), "nombre\r\n.pdf"]] as [$data, $name]) {
         check(admin_documento_validar_subida($make($data, $name))['error'] !== null, 'rechazo ' . str_replace(["\r", "\n"], '', $name));
     }
@@ -328,7 +300,7 @@ try {
         $GLOBALS['pdf_io_failure'] = $mode === 'partial' ? 'partial' : null;
         $GLOBALS['pdf_writes'] = $GLOBALS['pdf_max_read'] = 0;
         $length = $mode === 'maximum' ? 26214400 : 131072;
-        $data = str_replace('%%EOF', str_repeat(' ', $length - strlen(pdf())) . '%%EOF', pdf());
+        $data = str_replace("\nstartxref", str_repeat(' ', $length - strlen(pdf())) . "\nstartxref", pdf());
         $upload = $make($data);
         unset($data);
         $pdo->beginTransaction();

@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($errors === []) {
         try {
             $clean = documentos_actualizar($pdo, $documentId, $values, $file, (int) $user['id'], $changed);
-            admin_sesion_guardar('documentos_mensaje', !$changed ? 'No se detectaron cambios.' : ($clean ? 'El documento se actualizó correctamente.'
+            admin_sesion_guardar('documentos_mensaje', !$changed ? 'No se detectaron cambios.' : ($clean ? (documentos_pdf_reemplazo($file) ? 'El PDF se reemplazó y el documento quedó oculto. Revísalo antes de hacerlo visible desde Editar.' : 'El documento se actualizó correctamente.')
                 : 'El documento se actualizó en la base de datos, pero quedó una limpieza física pendiente de revisión.'));
             header('Location: index.php', true, 303);
             exit;

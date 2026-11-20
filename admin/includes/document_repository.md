@@ -1,56 +1,37 @@
-# Infraestructura PDF (sin controladores públicos ni CRUD)
+# Recepción y almacenamiento de documentos PDF
 
-`document_repository.php` recibe el array original de `$_FILES` mediante
-`admin_documento_validar_subida()` o `admin_documento_almacenar()`; este último
-vuelve a validar, no confía en descriptores preparados por un cliente.
+## Política vigente — 20 de noviembre de 2026
 
-Solo PDF, máximo **25 MiB (26.214.400 bytes; aproximadamente 26,21 MB)**. Se verifican subida HTTP,
-extensión, Fileinfo, cabecera PDF, cierre y `startxref`. El catálogo `/Root` debe
-existir en las referencias cruzadas con su generación correcta, señalar un objeto
-directo y declarar `/Type /Catalog` en su diccionario. Las cadenas, comentarios y
-diccionarios anidados no se tratan como campos estructurales de primer nivel.
+Implementada por autorización de la usuaria. No incorpora bibliotecas ni qpdf.
+La recepción comprueba subida HTTP real, nombre y extensión, Fileinfo, cabecera
+PDF 1.0–1.7/2.0, cierre final y startxref dentro de una ventana final de 8192 bytes.
+El offset debe estar dentro del archivo y apuntar a un inicio de tabla XRef u
+objeto indirecto reconocible. La lectura está acotada a 25 MiB + 1 byte y el
+archivo admitido a 25 MiB (26.214.400 bytes; aproximadamente 26,21 MB).
+No hay descompresión ni recorrido de referencias u objetos.
 
-Se admiten tablas XRef tradicionales y streams XRef con longitud directa y cierres
-completos, sin filtro o con FlateDecode. Se admiten predictores PNG 10–15 en
-referencias cruzadas con Colors=1, BitsPerComponent=8 y Columns igual al ancho
-de la fila XRef. Los tags 0–4 de cada fila determinan el filtro, independientemente
-del valor PNG de Predictor. DecodeParms puede ser un diccionario directo o un
-array de un único diccionario/null. Se verifican sus entradas
-binarias según `/W` y `/Index`. Las actualizaciones incrementales se siguen mediante
-`/Prev`, respetando las entradas de la revisión más reciente y el Root heredado.
-Hay límites de 32 revisiones, 100000 referencias/Size, 16 niveles de metadatos y
-salida descomprimida limitada a (ancho de fila + 1) × filas, como máximo 1,3 MB.
-El decodificador PNG recorre como máximo 100000 filas de hasta 12 bytes. Las
-lecturas del PDF también tienen un límite explícito de 25 MiB + 1 byte.
+Estas comprobaciones identifican el formato; **no validan la estructura completa,
+el catálogo, las páginas, el cifrado, las acciones internas ni la ausencia de
+malware**. Pueden admitir archivos dañados que conserven esas marcas y PDF cifrados.
+Tampoco prometen admitir todos los PDF legítimos: cabecera, cierre y ventana final
+siguen siendo restricciones explícitas. Se retiró el inspector parcial anterior,
+que rechazaba variantes híbridas válidas. La evaluación de bibliotecas/backend
+especializado es antecedente, no una integración activa.
 
-No es un parser PDF completo, antivirus, sanitizador ni detector de JavaScript,
-adjuntos o acciones internas. Se rechazan de forma cerrada PDF cifrados, tablas
-híbridas `/XRefStm`, catálogos comprimidos en ObjStm, longitudes indirectas de XRef,
-predictores TIFF, otras profundidades/componentes PNG, otros filtros y cadenas
-literales con paréntesis anidados. También se admite CR como fin de línea de stream.
-Otros objetos comprimidos no se interpretan. Verificar esos formatos y toda la
-semántica del documento requiere evaluar un parser especializado en otra etapa,
-con autorización antes de agregar dependencias; no ampliar este inspector como
-un parser completo improvisado.
+Los documentos nuevos se guardan siempre ocultos, aun con visible=1 manipulado.
+Reemplazar el PDF vuelve a ocultar el documento dentro de la actualización
+transaccional, incluso si el archivo deduplica al mismo ID. Editar sin reemplazo
+permite publicarlo expresamente tras su revisión. Ante fallo se conserva el estado
+anterior; no se modificaron registros existentes para activar esta política.
+Conservar oculto no constituye un análisis de seguridad ni una certificación humana.
 
-## Diagnóstico de validación
+## Diagnóstico de recepción
 
-El resultado mantiene `error` y `upload` y añade `code` sin rutas ni datos del PDF:
-`pdf_mime_invalid`, `pdf_read_failed`, `pdf_structure_invalid` o
-`pdf_structure_unsupported`; los otros errores de recepción usan `pdf_upload_invalid`.
-`admin_documento_pdf_estructura_valida()` admite un segundo parámetro opcional por
-referencia con el motivo. En éxito ambos códigos son null. No se registran contenidos
-ni trazas automáticamente. Un controlador puede registrar solo el código en una
-etapa posterior, sin cambiar el almacenamiento ni publicar detalles internos.
-
-`pdf_structure_invalid` significa que no se superaron las comprobaciones, no que
-todo PDF rechazado sea necesariamente malformado: el lector acotado aún puede no
-reconocer una variante válida. `pdf_structure_unsupported` identifica restricciones
-explícitas (por ejemplo ObjStm del catálogo, cifrado, híbridos o filtros no admitidos).
-La causa del PDF escaneado original sigue sin confirmarse: no se examinó ese archivo.
-
-Los predictores por fila siguen la referencia de Adobe, apartado de predicción
-LZW/Flate: https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.5_v6.pdf
+El resultado conserva error/upload/code y errores seguros sin contenido ni rutas:
+pdf_upload_invalid, pdf_mime_invalid, pdf_read_failed y pdf_reception_invalid.
+admin_documento_pdf_recepcion devuelve accepted/reason para comprobaciones básicas.
+Los motivos internos no se presentan como diagnósticos estructurales concluyentes.
+No se usa un parser ni un ejecutable externo como alternativa.
 
 ## Almacenamiento
 
@@ -125,8 +106,12 @@ funciona en CLI y elimina sus temporales en `finally`. No se cambian ACL durante
 estas pruebas; la herencia NTFS real debe comprobarse aparte con Apache aislado y
 archivos sintéticos, previa autorización.
 
-Incluyen Root inexistente, campos falsos dentro de cadenas, XRef stream incompleto,
-longitud incompatible, XRef tradicional/directo/Flate, actualización incremental,
-recuperación vacía sin carpeta, una excepción real de rollback en SQLite y referencias
-compartidas de los cuatro módulos. Los bloqueos/concurrencia de MariaDB no están
-probados por esta suite: el adaptador en memoria retira `FOR UPDATE`.
+Incluyen recepción básica, límites de tamaño, errores de lectura, copia exacta,
+hashes, deduplicación, referencias compartidas y fallos de persistencia/recuperación.
+`tests/documents_edit_test.php` incluye las pruebas de repositorio y administración,
+y verifica creación oculta, publicación explícita, reemplazo idéntico/distinto,
+reocultación y descarga pública con ambos identificadores de rol sintéticos.
+`tests/documents_permissions_test.php` comprueba rechazos de controladores y
+`tests/documents_public_test.php` los filtros y descargas. Los dobles de subida
+no certifican multipart real bajo Apache; SQLite no certifica bloqueos MariaDB.
+No se utilizaron cuentas ni datos municipales para estas comprobaciones.

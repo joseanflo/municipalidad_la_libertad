@@ -77,7 +77,7 @@ try {
     documentos_registrar($pdo, $second, $make(), 1);
     $rows = documentos_listar($pdo);
     check(count($rows) === 2 && (int) $rows[0]['orden'] === 0 && (int) $rows[1]['orden'] === 2, 'orden ascendente y listado de visibles/ocultos');
-    check((int) $rows[0]['visible'] === 1 && (int) $rows[1]['visible'] === 0, 'visibilidad marcada/desmarcada guarda 1/0');
+    check((int) $rows[0]['visible'] === 0 && (int) $rows[1]['visible'] === 0, 'registro siempre oculto incluso si solicita visible=1');
     check((int) $pdo->query('SELECT COUNT(*) FROM archivos')->fetchColumn() === 1, 'dos documentos comparten un PDF');
     check(!isset($rows[0]['ruta']) && !isset($rows[0]['nombre_almacenado']), 'consulta no expone ruta privada');
     $pdo->failDocument = true;
@@ -121,8 +121,8 @@ try {
     $rendered = ob_get_clean();
     check(str_contains($rendered, '&lt;script&gt;') && !str_contains($rendered, '<script>')
         && str_contains($rendered, 'name="csrf_token"'), 'formulario real: escape y CSRF');
-    check(str_contains($rendered, 'facebook-publication-checkbox-option')
-        && str_contains($rendered, 'value="1" checked') && !str_contains($rendered, '<select'), 'casilla Visible predeterminada con patrón Facebook');
+    check(!str_contains($rendered, 'facebook-publication-checkbox-option')
+        && str_contains($rendered, 'name="visible" value="0"') && !str_contains($rendered, '<select'), 'creación sin control para publicar; aviso de revisión');
     $values['visible'] = '0';
     $errors = ['titulo' => 'Error de validación'];
     ob_start();

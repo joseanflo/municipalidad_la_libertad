@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/facebook_publications.php';
+require_once __DIR__ . '/external_content.php';
 
 function facebook_publico_renderizar_publicacion(array $publication): void
 {
@@ -22,7 +23,7 @@ function facebook_publico_renderizar_publicacion(array $publication): void
             <h3><?= facebook_publico_escapar($title) ?></h3>
         </div>
         <?php if ($embedUrl !== null): ?>
-            <iframe class="facebook-public-post-embed" src="<?= facebook_publico_escapar($embedUrl) ?>" title="<?= facebook_publico_escapar($title . ', publicación de Facebook') ?>" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" scrolling="auto" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
+            <?php contenido_externo_renderizar('facebook', $embedUrl, $title . ', publicación de Facebook', 'facebook-public-post-embed'); ?>
             <button class="facebook-public-post-toggle" type="button" aria-expanded="false" hidden>Ampliar publicación</button>
         <?php else: ?>
             <p class="facebook-public-post-message"><?= $urlIsValid ? 'Esta publicación utiliza un enlace compartido. Puede verla directamente en Facebook.' : 'La publicación no está disponible.' ?></p>

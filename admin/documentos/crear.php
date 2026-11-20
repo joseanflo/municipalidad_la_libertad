@@ -8,7 +8,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'POST'], true)) {
     http_response_code(405);
     exit('Método no permitido.');
 }
-$values = ['titulo' => '', 'descripcion' => '', 'categoria' => '', 'orden' => '0', 'visible' => '1'];
+$values = ['titulo' => '', 'descripcion' => '', 'categoria' => '', 'orden' => '0', 'visible' => '0'];
 $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!admin_validar_csrf($_POST['csrf_token'] ?? null)) {
@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($errors === []) {
         try {
             documentos_registrar($pdo, $values, $file, (int) $user['id']);
-            admin_sesion_guardar('documentos_mensaje', 'El documento se registró correctamente.');
+            admin_sesion_guardar('documentos_mensaje', 'El documento se registró como oculto. Revísalo antes de hacerlo visible desde Editar.');
             header('Location: index.php', true, 303);
             exit;
         } catch (RuntimeException $exception) {

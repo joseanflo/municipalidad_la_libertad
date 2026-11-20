@@ -2,6 +2,35 @@
 
 Sitio web oficial de la Municipalidad de La Libertad, Comayagua, Honduras.
 
+## Política autorizada de recepción PDF — 20 de noviembre de 2026
+
+Aplicada al proyecto; pruebas de integración aisladas documentadas en el contrato PDF.
+Sustituye el inspector estructural por identificación MIME, cabecera, cierre final
+y referencia final acotada, sin descompresión. No garantiza integridad estructural,
+ausencia de cifrado, acciones internas ni malware. Conserva roles, CSRF, subida HTTP,
+25 MiB, almacenamiento privado, hashes y descarga controlada. Nuevos documentos
+quedan ocultos y reemplazar el PDF oculta el documento incluso con visible=1 en POST.
+La publicación explícita sigue disponible en Editar sin reemplazar archivo.
+Los documentos existentes no se modifican. No incorpora bibliotecas ni qpdf.
+
+## Privacidad y contenido externo — 20 de noviembre de 2026
+
+Páginas públicas de Privacidad y Cookies, aviso junto a Contacto y preferencias
+reversibles en el pie. Facebook y Maps no se incrustan hasta permitir cada servicio;
+sin JS se ofrecen explicaciones y enlaces. La elección mínima se recuerda en
+localStorage durante 30 días. No bloquea cookies necesarias ni controla jsDelivr
+o visitas mediante enlaces externos. Retirar permisos no borra cookies ajenas.
+Inventario, límites, pruebas y decisiones institucionales todavía pendientes:
+[contrato de privacidad y contenido externo](includes/privacy.md).
+Estos textos describen implementación; no certifican cumplimiento legal ni
+establecen plazos institucionales de conservación.
+
+La usuaria confirmó la aprobación institucional de los textos actuales de
+Privacidad y Cookies, simplificados mediante el diff autorizado el 20/11/2026.
+La aprobación no define plazos de conservación, responsables ni procedimientos
+que no fueron proporcionados; tampoco constituye certificación de cumplimiento.
+No se cambiaron controles, cookies ni duraciones.
+
 ## Arquitectura y continuidad
 
 Este README es la **única referencia principal de continuidad** del repositorio.
@@ -406,8 +435,7 @@ escritura PHP mediante streams no corrige por sí misma las ACL del directorio
 ni las de PDF existentes.
 
 qpdf 12.4.2 está instalado como herramienta local de evaluación; el módulo no lo
-invoca ni lo necesita para funcionar. Se conserva el validador PHP y sus límites
-documentados en `admin/includes/document_repository.md`. Algunos PDF legítimos,
-incluidos híbridos o catálogos comprimidos no admitidos, pueden ser rechazados.
-No se activa qpdf ni se amplía ese validador sin una decisión expresa adicional;
-una aceptación estructural tampoco demuestra ausencia de malware.
+invoca ni lo necesita para funcionar. La política vigente utiliza recepción básica en PHP, sin parser estructural, según
+`admin/includes/document_repository.md`. Los documentos nuevos y los reemplazos
+quedan ocultos hasta publicación explícita. No se detectan cifrado ni malware;
+la recepción tampoco certifica integridad estructural. qpdf no está integrado.

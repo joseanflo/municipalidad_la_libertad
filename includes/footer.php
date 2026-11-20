@@ -31,6 +31,25 @@
 					</div>
 				</div>
 			</div>
+            <nav class="footer-privacy" aria-label="Privacidad y contenido externo">
+                <a href="<?php echo $sitePath; ?>pages/privacidad.php">Privacidad</a>
+                <a href="<?php echo $sitePath; ?>pages/cookies.php">Cookies</a>
+            </nav>
+            <details class="external-preferences">
+                <summary id="external-preferences">Preferencias de contenido externo</summary>
+                <p>Controla únicamente las publicaciones incrustadas de Facebook y el mapa de Google Maps. No controla enlaces externos, recursos técnicos de jsDelivr ni las cookies necesarias de Contacto y administración. La elección se recuerda durante 30 días en este navegador.</p>
+                <?php foreach (['facebook' => 'Facebook', 'maps' => 'Google Maps'] as $service => $label): ?>
+                    <fieldset>
+                        <legend><?= $label ?></legend>
+                        <p data-external-state="<?= $service ?>"><?= $label ?>: bloqueado hasta autorizar.</p>
+                        <button type="button" data-external-allow="<?= $service ?>" hidden>Permitir <?= $label ?></button>
+                        <button type="button" data-external-deny="<?= $service ?>" hidden>No cargar <?= $label ?></button>
+                    </fieldset>
+                <?php endforeach; ?>
+                <noscript><p>Sin JavaScript, los contenidos incrustados permanecen bloqueados. Los enlaces externos siguen disponibles.</p></noscript>
+            </details>
+            <p class="footer-note" data-external-notice role="status" aria-live="polite"></p>
+
 			<div class="footer-bottom">
 				<p>&copy; <?php echo date('Y'); ?> Municipalidad de La Libertad. Todos los derechos reservados.</p>
 			</div>
@@ -39,5 +58,6 @@
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 	<script src="<?php echo $sitePath; ?>assets/js/main.js"></script>
+<script src="<?php echo $sitePath; ?>assets/js/external_content.js" defer></script>
 </body>
 </html>

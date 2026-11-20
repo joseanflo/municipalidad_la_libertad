@@ -74,6 +74,7 @@ function documentos_actualizar(PDO $pdo, int $id, array $values, mixed $file, in
         $statement->execute(['id' => $id]);
         $old = $statement->fetch(PDO::FETCH_ASSOC);
         if (!is_array($old)) throw new RuntimeException('El documento ya no está disponible.');
+        if ($replace) $values['visible'] = '0';
         $oldFileId = (int) $old['archivo_id'];
         $fileId = $replace ? admin_documento_almacenar($pdo, $file, $userId, $storedPaths)['id'] : $oldFileId;
         if (admin_edicion_sin_cambios($old, $values + ['archivo_id' => $fileId])) {
@@ -132,6 +133,7 @@ function documentos_registrar(PDO $pdo, array $values, mixed $file, int $userId)
     if ($errors !== [] || $validation['error'] !== null || $userId < 1 || $pdo->inTransaction()) {
         throw new RuntimeException('Los datos del documento o el PDF no son válidos.');
     }
+    $values['visible'] = '0';
     $storedPaths = [];
     try {
         if (!$pdo->beginTransaction()) throw new RuntimeException('No se pudo iniciar la operación.');

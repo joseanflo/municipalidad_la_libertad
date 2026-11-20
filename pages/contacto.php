@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../includes/external_content.php';
 require_once __DIR__ . '/../includes/contact_form.php';
 try { [$contactIssued, $contactNotice] = contacto_iniciar(); }
 catch (Throwable) { http_response_code(503); $contactIssued = ['token' => '']; $contactNotice = ['error', 'El formulario no está disponible temporalmente.']; }
@@ -44,7 +45,8 @@ require_once __DIR__ . '/../includes/header.php';
 							<h2 id="contact-form-title">Envíenos un mensaje</h2>
 						</div>
 						<?php if ($contactNotice): ?><div class="alert <?= $contactNotice[0] === 'success' ? 'alert-success' : 'alert-warning' ?>" role="status"><?= htmlspecialchars($contactNotice[1], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
-						<form class="contact-form" method="post" action="contacto.php#contact-form-title">
+						<p class="contact-privacy-note">El nombre, correo, asunto y mensaje se guardan para gestionar tu consulta en la bandeja administrativa. No incluyas información confidencial. <a href="privacidad.php">Información de privacidad</a>. No necesitas permitir Facebook ni Google Maps para enviar el formulario.</p>
+                        <form class="contact-form" method="post" action="contacto.php#contact-form-title">
 							<input type="hidden" name="csrf" value="<?= htmlspecialchars($contactIssued['token'], ENT_QUOTES, 'UTF-8') ?>">
 							<div hidden aria-hidden="true"><label for="contact-website">Deje este campo vacío</label><input id="contact-website" name="sitio_web" type="text" value="" tabindex="-1" autocomplete="off"></div>
 							<div class="row g-4">
@@ -98,7 +100,7 @@ require_once __DIR__ . '/../includes/header.php';
 				</div>
 				<div class="col-lg-6 offset-lg-1 reveal-up reveal-delay-1">
 					<div class="contact-map-block">
-						<iframe class="contact-map" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3491.4578341898605!2d-87.61334422542429!3d14.758520473191867!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8f65f6b72379bc99%3A0xd887da56915f151d!2sPalacio%20Municipal%20de%20La%20Libertad%2C%20Comayagua!5e1!3m2!1ses!2shn!4v1792854272505!5m2!1ses!2shn" title="Ubicación del Palacio Municipal de La Libertad, Comayagua" width="600" height="360" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+						<?php contenido_externo_renderizar('maps', 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3491.4578341898605!2d-87.61334422542429!3d14.758520473191867!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8f65f6b72379bc99%3A0xd887da56915f151d!2sPalacio%20Municipal%20de%20La%20Libertad%2C%20Comayagua!5e1!3m2!1ses!2shn!4v1792854272505!5m2!1ses!2shn', 'Ubicación del Palacio Municipal de La Libertad, Comayagua', 'contact-map'); ?>
 						<div class="contact-map-info">
 							<p class="contact-map-address"><i class="bi bi-geo-alt" aria-hidden="true"></i><span><?= htmlspecialchars(rtrim($contactAddress, '.'), ENT_QUOTES, 'UTF-8') ?></span></p>
 							<a class="btn btn-primary-custom contact-directions" href="https://maps.app.goo.gl/skmKk4V2AkYmmAAx6" target="_blank" rel="noopener noreferrer">Cómo llegar<span class="visually-hidden"> (se abre en una pestaña nueva)</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>

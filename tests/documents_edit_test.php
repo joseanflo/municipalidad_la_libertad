@@ -54,7 +54,7 @@ $make = static function (string $data) use ($temporary): array {
     $GLOBALS['test_uploads'][$path] = true;
     return ['tmp_name' => $path, 'name' => 'documento.pdf', 'error' => UPLOAD_ERR_OK];
 };
-$values = ['titulo' => 'Documento', 'descripcion' => '', 'categoria' => 'General', 'visible' => '1', 'orden' => '0'];
+$values = ['titulo' => 'Documento', 'descripcion' => '', 'categoria' => 'General', 'visible' => '0', 'orden' => '0'];
 $admin = ['id' => 1, 'rol' => 'Administrador'];
 $editor = ['id' => 2, 'rol' => 'Editor'];
 try {
@@ -151,6 +151,43 @@ try {
     $pdo->failState = false;
     $pdo->stateErrorAfterUpdateFailure = false;
     if ($pdo->inTransaction()) $pdo->rollBack();
+
+    // Integración de recepción, persistencia, publicación y descarga en SQLite/archivos aislados.
+    require_once dirname(__DIR__) . '/includes/documents_public.php';
+    foreach (['Administrador' => 1, 'Editor' => 2] as $role => $userId) {
+        $policyDb = new EditDatabase();
+        $requested = $values; $requested['visible'] = '1';
+        documentos_registrar($policyDb, $requested, $make(pdf()), $userId);
+        check((int) documentos_obtener($policyDb, 1)['visible'] === 0, $role . ': creación oculta aun con visible=1');
+        check(\documentos_publicos_catalogo($policyDb, \documentos_publicos_filtros([]))['total'] === 0
+            && \documentos_publicos_abrir($policyDb, 1) === null, $role . ': nuevo ausente del catálogo y descarga');
+        documentos_actualizar($policyDb, 1, $requested, null, $userId);
+        $download = \documentos_publicos_abrir($policyDb, 1);
+        check($download !== null && stream_get_contents($download['stream']) === pdf(), $role . ': publicación explícita y descarga exacta');
+        fclose($download['stream']);
+        $before = documentos_obtener($policyDb, 1);
+        try { documentos_actualizar($policyDb, 1, $requested, $make('no PDF'), $userId); check(false, 'reemplazo inválido'); }
+        catch (RuntimeException) {
+            check(documentos_obtener($policyDb, 1) === $before, $role . ': fallo de recepción conserva archivo y visibilidad');
+        }
+        $policyDb->failUpdate = true;
+        try { documentos_actualizar($policyDb, 1, $requested, $make(pdf_incremental()), $userId); check(false, 'UPDATE debía fallar'); }
+        catch (RuntimeException) {
+            check(documentos_obtener($policyDb, 1) === $before && !$policyDb->inTransaction(), $role . ': fallo transaccional no oculta ni sustituye');
+        }
+        $policyDb->failUpdate = false;
+        documentos_actualizar($policyDb, 1, $requested, $make(pdf()), $userId);
+        check((int) documentos_obtener($policyDb, 1)['visible'] === 0
+            && (int) documentos_obtener($policyDb, 1)['archivo_id'] === (int) $before['archivo_id'], $role . ': reemplazo idéntico también oculta y deduplica');
+        documentos_actualizar($policyDb, 1, $requested, null, $userId);
+        documentos_actualizar($policyDb, 1, $requested, $make(pdf_incremental()), $userId);
+        check((int) documentos_obtener($policyDb, 1)['visible'] === 0
+            && \documentos_publicos_abrir($policyDb, 1) === null, $role . ': reemplazo distinto vuelve a ocultar');
+        documentos_actualizar($policyDb, 1, $requested, null, $userId);
+        $download = \documentos_publicos_abrir($policyDb, 1);
+        check($download !== null && hash('sha256', stream_get_contents($download['stream'])) === hash('sha256', pdf_incremental()), $role . ': republicación sirve el PDF nuevo íntegro');
+        fclose($download['stream']);
+    }
 
     // Renderizado del formulario real de edición, sin rutas ni required en el PDF opcional.
     $document = documentos_obtener($pdo, $id);
