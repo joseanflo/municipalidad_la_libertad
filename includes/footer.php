@@ -38,7 +38,7 @@
             </nav>
             <details class="external-preferences">
                 <summary id="external-preferences">Preferencias de contenido externo</summary>
-                <p>Controla únicamente las publicaciones incrustadas de Facebook y el mapa de Google Maps. No controla enlaces externos, recursos técnicos de jsDelivr ni las cookies necesarias de Contacto y administración. La elección se recuerda durante 30 días en este navegador.</p>
+                <p>Controla únicamente las publicaciones incrustadas de Facebook y el mapa de Google Maps. No controla enlaces externos, los recursos técnicos necesarios para el portal ni las cookies necesarias de Contacto y administración. La elección se recuerda durante 30 días en este navegador.</p>
                 <?php foreach (['facebook' => 'Facebook', 'maps' => 'Google Maps'] as $service => $label): ?>
                     <fieldset>
                         <legend><?= $label ?></legend>
